@@ -41,6 +41,22 @@ const solids=[
 {x:8,z:-1,hx:.18,hz:.18,height:1.3},
 {x:8,z:2,hx:.18,hz:.18,height:1.3}
 ];
+// Altura aproximada de la superficie superior de las dos rampas inclinadas.
+// La pendiente coincide con la rotación X usada al dibujar cada banco.
+function groundHeight(){
+ let h=0;
+ const ramps=[
+  {x:-7,z:1,hx:3.5,hz:1,center:1.3,rx:-.24},
+  {x:8,z:-4,hx:3,hz:1,center:1.1,rx:.2}
+ ];
+ for(const r of ramps){
+  if(Math.abs(player.x-r.x)<=r.hx && Math.abs(player.z-r.z)<=r.hz){
+   const surface=r.center-Math.tan(r.rx)*(player.z-r.z);
+   h=Math.max(h,surface);
+  }
+ }
+ return h;
+}
 function resolveSolids(){
  const radius=player.board?.38:.28;
  for(const o of solids){
@@ -72,7 +88,7 @@ if(player.board){let accel=keys.ShiftLeft||keys.ShiftRight?13:8;player.vx+=Math.
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
 resolveSolids();
 
-player.y+=player.vy*dt;player.vy-=17*dt;if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=0){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=0;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
+const floor=groundHeight();if(player.onGround){player.y=floor;player.vy=0}else{player.y+=player.vy*dt;player.vy-=17*dt}if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=floor){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=floor;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
 if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);
 if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);const progress=player.trickT>0?1-player.trickT/.62:0;board.rot=player.rot+(player.trick===2?progress*Math.PI*2:0);board.tilt=player.trick===1?Math.sin(progress*Math.PI*2)*.9:player.trick===3?Math.sin(progress*Math.PI*2)*-.9:0}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
