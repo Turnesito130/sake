@@ -2,6 +2,15 @@
 
 Última actualización: 2027-01-01.
 
+## Hito 0.3 — primer salto visual
+- Se sustituyó el sombreado plano por iluminación direccional con componente ambiental, brillo especular suave, luz de contorno y niebla de distancia.
+- Se amplió el escenario procedural con fachadas, ventanas, aceras, farolas, árboles, bancos y marcas viales.
+- El skater ahora se dibuja por segmentos articulados: torso, cabeza, brazos, antebrazos, muslos, piernas y calzado, con movimiento procedural básico según velocidad, salto, manual y grind. No es todavía un modelo humano de alta fidelidad ni una captura de movimiento.
+- La tabla incorpora deck gráfico, cinta superior, ejes, ruedas y detalles de color.
+- Se pulió el menú y el HUD con capas de iluminación, viñeta, contraste y jerarquía visual.
+- Todo el arte nuevo se genera mediante geometría WebGL local: no requiere descargas ni conexión.
+- Estos cambios visuales están implementados en código, pero no se han validado visualmente en navegador ni medido en Chromebook.
+
 ## Ajustes de estabilidad y sensación
 - Se cambió la simulación a un paso fijo de 1/120 s con acumulador y límite de tiempo acumulado.
 - Se suavizó el seguimiento de cámara para evitar que la cámara copie cada movimiento de forma instantánea.
@@ -38,10 +47,11 @@
 - [ ] Aterrizajes con orientación, equilibrio y penalización por caer mal.
 - [x] Simulación física con paso fijo de 120 Hz para reducir variaciones por tasa de refresco.
 - [x] Cámara de seguimiento suavizada y normales de iluminación corregidas para objetos escalados.
-- [ ] Animaciones de cuerpo y movimientos de piernas/brazos.
+- [x] Primera animación procedural por segmentos del cuerpo, con oscilación de brazos y piernas según el movimiento; aún necesita un modelo 3D de alta calidad y animaciones más naturales.
 - [ ] Menú de pausa real, ajustes gráficos y controles configurables.
 - [ ] Sonido, guardado y multijugador LAN; más adelante, multijugador por Internet.
-- [ ] Ampliar el escenario hasta convertirlo en una ciudad explorable.
+- [x] Primera pasada de ambientación urbana: ventanas, fachadas, aceras, farolas, árboles, bancos y señalización.
+- [ ] Ampliar el escenario hasta convertirlo en una ciudad explorable con bloques, plazas y rutas patinables.
 
 ## Validación pendiente
 - [ ] Ejecutar y probar en navegador de escritorio.
@@ -61,4 +71,4 @@
 - Esta rama contiene cambios aún no fusionados en `main`.
 
 ## Siguiente tarea técnica
-Mejorar el control de la tabla: aceleración, frenada y giro progresivos, manteniendo la física de las rampas y el funcionamiento sin dependencias externas.
+Siguiente: sustituir el skater procedural por un modelo humanoide articulado de mayor fidelidad, crear animaciones de push/ollie/aterrizaje y construir geometría de skatepark más detallada, manteniendo un presupuesto de rendimiento para Chromebook.
