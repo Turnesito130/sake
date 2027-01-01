@@ -87,3 +87,9 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - La nueva transición se incorporó a la consulta de altura del suelo y a una aceleración tangencial aproximada para poder patinar sobre ella.
 - Es una mejora geométrica real, pero aún no incluye colisiones completas con los bordes, detección avanzada de aterrizajes ni animaciones específicas de coping.
 - Validación automática del commit: sintaxis JavaScript y comprobación de entrada offline local correctas. No se ha ejecutado una prueba visual en navegador ni en Chromebook físico.
+
+
+## Hito 0.6 — rails metálicos redondeados
+- Las barras horizontales de los dos rails se sustituyeron por mallas cilíndricas metálicas de 20 segmentos, con silueta redondeada y mejor lectura de los trucos de grind.
+- Se mantiene la geometría local generada en WebGL; no se incorporan modelos ni librerías remotas.
+- Se verificó la compilación sintáctica del `game.js` actualizado. La comprobación no sustituye una ejecución visual real.
