@@ -114,3 +114,10 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Se ajustó la respuesta especular para que el cristal tenga reflejo más marcado y las superficies rugosas reflejen menos.
 - Se añadió un contraste tonal suave y se mantuvo la niebla de distancia.
 - El JavaScript pasa el análisis sintáctico. La compilación GLSL y el aspecto final requieren validación en navegador WebGL; no se ha medido todavía en Chromebook físico.
+
+
+## Hito 1.0 — iluminación direccional y sombras de contacto
+- Se corrigió la asignación de la dirección de luz: el shader declaraba `lightDir`, pero no recibía un valor explícito desde el render.
+- Se añadió un tono cálido de luz direccional y se cacheó la ubicación del uniform de color para evitar buscarla en cada fotograma.
+- Se añadieron sombras de contacto elípticas bajo el skater y la tabla para mejorar la sensación de apoyo sobre el suelo. Son aproximaciones visuales, no sombras dinámicas proyectadas por shadow mapping.
+- JavaScript pasa el análisis sintáctico. La validación CI comprueba sintaxis y entrada local/offline, pero no compila GLSL ni certifica el aspecto visual; falta probar en navegador y medir el rendimiento en Chromebook.
