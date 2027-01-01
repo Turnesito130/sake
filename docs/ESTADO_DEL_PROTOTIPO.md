@@ -129,3 +129,11 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Ambiente: viento suave y pájaros ocasionales. Se añadió control SONIDO ON/OFF en el HUD.
 - El audio se inicializa tras interacción del usuario para respetar las restricciones de autoplay de los navegadores. La calidad sonora es una primera capa procedural, no grabaciones reales; faltan pruebas auditivas y de rendimiento en dispositivos físicos.
 - JavaScript pasa el análisis sintáctico; se mantiene todo local para uso offline.
+
+
+## Hito 1.2 — ciudad y tabla con silueta de skate
+- Se amplió el distrito visible con manzanas laterales, fachadas orientadas a la avenida, escaparates, balcones, zócalos, aceras, árboles y farolas.
+- Se añadieron marcas viales para reforzar escala y lectura del espacio urbano.
+- Se rehízo la tabla con silueta alargada en el sentido de avance, nose/tail afinados, lija superior, gráfica central, ejes transversales y ruedas en su posición habitual. Corrige la orientación visual anterior, que mostraba la tabla demasiado atravesada respecto al desplazamiento.
+- La cámara ahora anticipa ligeramente la dirección y velocidad para mostrar mejor la ruta y el movimiento, con seguimiento más suave.
+- Todo sigue generado localmente con WebGL, sin dependencias externas. Pendiente comprobar render GLSL, composición y FPS en navegador real y Chromebook.
