@@ -17,7 +17,8 @@ function look(eye,at){let z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 function draw(m,color,kind=C){gl.bindBuffer(gl.ARRAY_BUFFER,kind.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);let vp=matMul(proj,view);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.mvp,false,matMul(vp,m));gl.uniform3fv(loc.tint,color);gl.drawArrays(gl.TRIANGLES,0,kind.count)}
 let proj,view,keys={},mouseDown=false,lastX=0,yaw=0,pitch=.2,paused=false,started=false;
-const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0,pendingTrick:0};
+const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0,pendingTrick:0,manual:0,manualTime:0,balance:0,grind:null};
+let grindPressed=false;
 const board={x:0,z:8,y:.18,rot:0,tilt:0,vx:0,vz:0};
 const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04]};
 const objects=[];
@@ -57,6 +58,16 @@ function groundHeight(){
  }
  return h;
 }
+const grindRails=[{x:-8,z1:-1,z2:2},{x:8,z1:-1,z2:2}];
+function tryStartGrind(){
+ if(!player.board||player.onGround||player.grind)return false;
+ for(const rail of grindRails){
+  if(Math.abs(player.x-rail.x)<.72&&player.z>rail.z1-.15&&player.z<rail.z2+.15&&player.y>.32&&player.y<1.35&&Math.hypot(player.vx,player.vz)>2){
+   player.grind=rail;player.x=rail.x;player.y=.82;player.vy=0;player.onGround=false;player.vx=0;player.vz=Math.abs(player.vz)<2?(player.rot>=0?3:-3):player.vz;player.balance=0;player.manual=0;toast("GRIND · 50-50");return true;
+  }
+ }
+ return false;
+}
 function resolveSolids(){
  const radius=player.board?.38:.28;
  for(const o of solids){
@@ -88,18 +99,20 @@ if(player.board){const accelerating=keys.ShiftLeft||keys.ShiftRight;const accel=
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
 resolveSolids();
 
-const floor=groundHeight();if(player.onGround){player.y=floor;player.vy=0}else{player.y+=player.vy*dt;player.vy-=17*dt}if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=floor){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=floor;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
+const floor=groundHeight();if(player.grind){player.x=player.grind.x;player.y=.82;player.vy=0;player.onGround=false;player.z+=player.vz*dt;player.balance+=side*dt*1.05-player.balance*dt*.22;if(Math.abs(player.balance)>1.05){player.grind=null;player.board=false;board.x=player.x;board.z=player.z;player.vx=0;player.vz=0;toast("CAÍDA · pierde el equilibrio")}else if(player.z<player.grind.z1||player.z>player.grind.z2){player.grind=null;player.y=0;player.onGround=true;player.balance=0;toast("SALIDA DE GRIND")}}else if(player.onGround){player.y=floor;player.vy=0}else{player.y+=player.vy*dt;player.vy-=17*dt}if(grindPressed){tryStartGrind();grindPressed=false}if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=floor){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=floor;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
 if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);
+if(!player.grind&&player.board&&player.onGround&&keys.KeyC&&Math.hypot(player.vx,player.vz)>2.2){player.manual=1;player.manualTime+=dt;player.balance+=side*dt*1.35-player.balance*dt*.18;if(Math.abs(player.balance)>1.0){player.manual=0;player.board=false;board.x=player.x;board.z=player.z;player.vx=player.vz=0;player.balance=0;toast("CAÍDA · manual perdido")}}else if(player.manual){if(player.manualTime>.45){const earned=Math.min(250,Math.round(player.manualTime*45));player.score+=earned;toast("MANUAL LIMPIO +"+earned)}player.manual=0;player.manualTime=0;player.balance=0}
 if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);const progress=player.trickT>0?1-player.trickT/.62:0;board.rot=player.rot+(player.trick===2?progress*Math.PI*2:0);board.tilt=player.trick===1?Math.sin(progress*Math.PI*2)*.9:player.trick===3?Math.sin(progress*Math.PI*2)*-.9:0}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
 if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
-let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent="TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
+let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent=player.grind?"GRIND · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":player.manual?"MANUAL · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":"TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
 }
 function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);let target=[player.x,player.y+1,player.z],dist=player.board?7:8;let eye=[player.x-Math.sin(yaw)*dist,player.y+3.8+pitch*4,player.z-Math.cos(yaw)*dist];view=look(eye,target);world()}
 let last=0;function frame(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
 if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;toast("Tabla recuperada")}
-if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=0;player.pendingTrick=0;player.trick=0;player.trickT=0;toast("OLLIE")}
+if(e.code==="Space"&&player.grind){player.grind=null;player.vy=4.8;player.onGround=false;toast("SALIDA DE GRIND")}else if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=0;player.pendingTrick=0;player.trick=0;player.trickT=0;toast("OLLIE")}
+if(e.code==="KeyG")grindPressed=true;
 if(e.code==="Digit1")trick(1);if(e.code==="Digit2")trick(2);if(e.code==="Digit3")trick(3);if(e.code==="Escape"){paused=!paused;toast(paused?"PAUSA":"CONTINUAR")}});addEventListener("keyup",e=>keys[e.code]=false);
 canvas.addEventListener("mousedown",e=>{mouseDown=true;lastX=e.clientX});addEventListener("mouseup",()=>mouseDown=false);addEventListener("mousemove",e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.001))}});
 document.getElementById("play").onclick=()=>{started=true;document.getElementById("start").style.display="none";canvas.requestPointerLock?.()};
