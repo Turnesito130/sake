@@ -19,11 +19,13 @@ También puedes descargar el repositorio completo desde **[Code → Download ZIP
 - **E:** bajarte de la tabla; si estás cerca, volver a subir.
 - **R:** recuperar/invocar la tabla cuando estás a pie.
 - **1 / 2 / 3:** kickflip, pop shove-it y heelflip (prototipo).
+- **C:** mantener manual; equilibrar con A/D.
+- **G:** intentar entrar en grind al saltar cerca de uno de los dos raíles de prueba.
 - **Esc:** pausa.
 
 ## Estado real del proyecto
 
-<badge>Prototipo inicial</badge> Ya existe una escena WebGL 3D generada por código, con entorno urbano sencillo, obstáculos de skatepark, cámara en tercera persona, movimiento básico, salto, trucos iniciales con puntuación y ciclo de bajarse/recoger/invocar la tabla.
+<badge>Prototipo inicial</badge> Ya existe una escena WebGL 3D generada por código, con una primera pasada de iluminación, entorno urbano procedural, skater articulado de baja fidelidad, tabla detallada, cámara en tercera persona, movimiento básico, salto, trucos iniciales con puntuación, manuals/grinds experimentales y ciclo de bajarse/recoger/invocar la tabla.
 
 Todavía **no** es un mundo abierto terminado. Las físicas de trucos, colisiones complejas, animaciones, guardado, audio y multijugador están pendientes. La apertura directa desde archivo y el rendimiento deben probarse en los Chromebook objetivo.
 
@@ -33,7 +35,7 @@ Consulta **[docs/INSTRUCCIONES_DEL_JUEGO.md](docs/INSTRUCCIONES_DEL_JUEGO.md)** 
 
 1. Probar y estabilizar el prototipo en Chromebook.
 2. Mejorar físicas, colisiones y trucos reales.
-3. Pulir personaje, tabla, cámara y parque.
+3. Pulir personaje articulado, tabla, cámara, iluminación y parque.
 4. Ampliar el mundo.
 5. Implementar LAN y, después, multijugador por Internet.
 
