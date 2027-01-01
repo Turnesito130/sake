@@ -145,7 +145,50 @@ function resolveSolids(){
  }
 }
 function drawBoard(x,y,z,rot,tilt=0){draw(model(x,.014,z,.62,.014,.28,rot),[.055,.075,.075],S);draw(model(x,y,z,.98,.105,.31,rot,tilt),[.13,.16,.17]);draw(model(x,y+.059,z,.78,.018,.235,rot,tilt),[.72,.38,.16]);draw(model(x,y+.071,z,.46,.012,.055,rot,tilt),colors.lime);for(let s of [-1,1]){draw(model(x+Math.sin(rot)*s*.32,y-.105,z+Math.cos(rot)*s*.32,.16,.045,.12,rot,tilt),colors.metal);for(let t of [-1,1]){const wx=x+Math.sin(rot)*s*.32+Math.cos(rot)*t*.25,wz=z+Math.cos(rot)*s*.32-Math.sin(rot)*t*.25;draw(model(wx,y-.17,wz,.105,.105,.105,rot,tilt),colors.wheel,S);draw(model(wx,y-.17,wz,.04,.04,.04,rot,tilt),colors.white,S)}}}
-function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,.018,z,.72,.018,.42),[.055,.075,.075],S);const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25,phase=performance.now()*.009*(1+moving*2),air=!player.onGround&&!player.grind,bend=(player.manual||player.grind)? .32 : air ? -.12 : .04;const sn=Math.sin(phase)*moving;draw(model(x,y+1.02+bend,z,.42,.64,.3,r),colors.shirt);draw(model(x,y+1.67+bend,z,.28,.3,.28,r),colors.skin,S);draw(model(x,y+1.82+bend,z,.3,.09,.3,r),colors.dark);for(let s of [-1,1]){const hipX=x+Math.sin(r)*s*.17,hipZ=z+Math.cos(r)*s*.17;const kneeSwing=player.board?sn*s*.22:sn*s*.5;const kneeY=y+.56+(air ? .12 : 0);draw(model(hipX+s*.02,y+.77+bend*.3,z+Math.cos(r)*s*.08,.2,.3,.22,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.25,kneeY,z+Math.cos(r)*kneeSwing*.25,.17,.42,.18,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.5,y+.22,z+Math.cos(r)*kneeSwing*.5,.3,.14,.2,r),colors.shoe);const armSwing=-sn*s*.32+(air?s*.12:0),shoulderY=y+1.27+bend*.4;draw(model(x+Math.sin(r)*s*.28,shoulderY,z+Math.cos(r)*s*.28,.14,.28,.15,r),colors.shirt);draw(model(x+Math.sin(r)*(s*.48+armSwing*.35),y+.98+bend*.2,z+Math.cos(r)*(s*.48+armSwing*.35),.13,.34,.14,r),colors.skin);draw(model(x+Math.sin(r)*(s*.58+armSwing*.6),y+.78+bend*.2,z+Math.cos(r)*(s*.58+armSwing*.6),.12,.13,.12,r),colors.skin,S)}}
+function drawSkater(){
+ const x=player.x,y=player.y,z=player.z,r=player.rot;
+ const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25;
+ const phase=performance.now()*.009*(1+moving*2),stride=Math.sin(phase)*moving;
+ const airborne=!player.onGround&&!player.grind;
+ const crouch=player.grind?.28:player.manual?.3:airborne?-.12:.035;
+ const limb=(px,py,pz,sx,sy,sz,color,rx=0,ry=r)=>draw(model(px,py,pz,sx,sy,sz,ry,rx),color,S);
+ const sidePoint=(side,forward,up)=>[x+Math.sin(r)*side+Math.sin(r+Math.PI/2)*forward,y+up,z+Math.cos(r)*side+Math.cos(r+Math.PI/2)*forward];
+ // Silueta de la cabeza y casco: volúmenes suaves, no cubos.
+ limb(x,y+1.67+crouch,z,.235,.285,.225,colors.skin);
+ limb(x,y+1.84+crouch,z-.015,.265,.145,.255,colors.dark);
+ limb(x,y+1.91+crouch,z-.005,.24,.105,.23,colors.accent);
+ limb(x,y+1.70+crouch,z+.19,.075,.065,.055,colors.skin);
+ // Cuello, torso y cadera con volúmenes anatómicos redondeados.
+ limb(x,y+1.35+crouch,z,.16,.19,.16,colors.skin);
+ limb(x,y+1.05+crouch,z,.355,.49,.245,colors.shirt,-.08);
+ limb(x,y+.76+crouch,z,.31,.19,.22,colors.pants);
+ // Costuras/zonas de color de la sudadera para romper la superficie plana.
+ limb(x,y+1.13+crouch,z+.205,.205,.055,.018,[.91,.94,.88],-.08);
+ for(let side of [-1,1]){
+  const swing=player.board?stride*side*.2:stride*side*.48;
+  const kneeBend=airborne?.42:player.grind?.48:player.manual?.28:.12+Math.max(0,swing)*.22;
+  const hip=sidePoint(side*.19,0,.72+crouch*.2);
+  const knee=sidePoint(side*.205+swing*.12,0,.43+crouch*.15);
+  const ankle=sidePoint(side*.22+swing*.22,0,.16);
+  // Muslo y pantorrilla independientes para una pose de skate más legible.
+  const upperX=hip[0],upperZ=hip[2],upperY=(hip[1]+knee[1])*.5;
+  limb(upperX,upperY,upperZ,.155,.29,.16,colors.pants,kneeBend*.38);
+  limb(knee[0],knee[1],knee[2],.105,.115,.115,colors.pants);
+  limb(knee[0],(knee[1]+ankle[1])*.5,knee[2],.115,.245,.12,colors.pants,-kneeBend*.48);
+  limb(ankle[0],ankle[1],ankle[2]+.055,.19,.105,.29,colors.shoe,-.04);
+  limb(ankle[0],ankle[1]+.045,ankle[2]+.12,.15,.035,.16,colors.white,-.04);
+  // Brazos separados en hombro, brazo, antebrazo y mano.
+  const armSwing=-stride*side*.42+(airborne?side*.25:0)+(player.grind?side*.42:0);
+  const shoulder=sidePoint(side*.39,0,1.42+crouch*.45);
+  const elbow=sidePoint(side*(.54+armSwing*.12),armSwing*.12,1.14+crouch*.28);
+  const wrist=sidePoint(side*(.64+armSwing*.2),armSwing*.2,.91+crouch*.18);
+  limb(shoulder[0],shoulder[1],shoulder[2],.16,.17,.16,colors.shirt);
+  limb((shoulder[0]+elbow[0])*.5,(shoulder[1]+elbow[1])*.5,(shoulder[2]+elbow[2])*.5,.115,.245,.12,colors.shirt,armSwing*.55);
+  limb(elbow[0],elbow[1],elbow[2],.105,.105,.105,colors.skin);
+  limb((elbow[0]+wrist[0])*.5,(elbow[1]+wrist[1])*.5,(elbow[2]+wrist[2])*.5,.085,.23,.09,colors.skin,armSwing*.7);
+  limb(wrist[0],wrist[1]-.12,wrist[2],.09,.105,.085,colors.skin);
+ }
+}
 function world(){for(let o of objects)draw(o.m,o.c,o.k||C);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
 function resize(){let d=Math.min(devicePixelRatio||1,1.5)*renderScale;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 const qualitySelect=document.getElementById("quality");if(qualitySelect){qualitySelect.addEventListener("change",()=>setQuality(qualitySelect.value));setQuality(qualitySelect.value);}
