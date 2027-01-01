@@ -2,6 +2,12 @@
 
 Última actualización: 2027-01-01.
 
+## Hito 0.2 — primeras interacciones de equilibrio
+- Se añadieron manuals con C y corrección de equilibrio con A/D; los puntos se conceden al terminar la maniobra.
+- Se añadió un primer grind 50-50 en los dos rails del skatepark: saltar cerca del rail y pulsar G; A/D corrige el equilibrio y Space permite salir.
+- El HUD ahora explica estos controles y muestra el estado y margen de equilibrio.
+- Estas mecánicas son prototipos limitados a la geometría actual; no se han probado en navegador ni Chromebook.
+
 ## Hito 0.1 — prototipo WebGL
 
 **Implementado en la rama `chatgpt-physics`:**
@@ -20,7 +26,9 @@
 ## Pendiente de implementación
 - [x] Primera mejora de control: aceleración progresiva, freno al mantener S y giro ligado a la velocidad. Sigue siendo una física arcade inicial.
 - [ ] Colisiones completas con rampas, bordillos, edificios y geometría irregular.
-- [ ] Detección de grinds/slides y equilibrio de manuals.
+- [x] Primera mecánica de manual con equilibrio lateral (C + A/D) y puntuación al terminar; todavía sin animación corporal.
+- [x] Primer grind 50-50 en los dos rails de prueba: entrada con G mientras se está en el aire, equilibrio lateral y salida/caída; es una implementación inicial limitada a esos rails.
+- [ ] Ampliar grinds/slides a más obstáculos, añadir detección automática y animaciones específicas.
 - [ ] Aterrizajes con orientación, equilibrio y penalización por caer mal.
 - [ ] Animaciones de cuerpo y movimientos de piernas/brazos.
 - [ ] Menú de pausa real, ajustes gráficos y controles configurables.
