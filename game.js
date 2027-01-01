@@ -17,8 +17,8 @@ function look(eye,at){let z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
 function draw(m,color,kind=C){gl.bindBuffer(gl.ARRAY_BUFFER,kind.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);let vp=matMul(proj,view);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.mvp,false,matMul(vp,m));gl.uniform3fv(loc.tint,color);gl.drawArrays(gl.TRIANGLES,0,kind.count)}
 let proj,view,keys={},mouseDown=false,lastX=0,yaw=0,pitch=.2,paused=false,started=false;
-const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0};
-const board={x:0,z:8,y:.18,rot:0,vx:0,vz:0};
+const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0,pendingTrick:0};
+const board={x:0,z:8,y:.18,rot:0,tilt:0,vx:0,vz:0};
 const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04]};
 const objects=[];
 function box(x,y,z,sx,sy,sz,col,ry=0,rx=0){objects.push({m:model(x,y,z,sx,sy,sz,ry,rx),c:col})}
@@ -61,20 +61,20 @@ function resolveSolids(){
   }
  }
 }
-function drawBoard(x,y,z,rot){draw(model(x,y,z,.95,.12,.3,rot),[.16,.19,.2]);for(let s of [-1,1])for(let t of [-1,1])draw(model(x+Math.sin(rot)*s*.31+Math.cos(rot)*t*.25,y-.14,z+Math.cos(rot)*s*.31-Math.sin(rot)*t*.25,.13,.13,.13,rot),colors.wheel,S)}
+function drawBoard(x,y,z,rot,tilt=0){draw(model(x,y,z,.95,.12,.3,rot,tilt),[.16,.19,.2]);for(let s of [-1,1])for(let t of [-1,1])draw(model(x+Math.sin(rot)*s*.31+Math.cos(rot)*t*.25,y-.14,z+Math.cos(rot)*s*.31-Math.sin(rot)*t*.25,.13,.13,.13,rot),colors.wheel,S)}
 function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,y+.92,z,.43,.82,.28,r),colors.shirt);draw(model(x,y+1.55,z,.31,.31,.31,r),colors.skin,S);for(let s of [-1,1]){draw(model(x+Math.sin(r)*s*.18,y+.35,z+Math.cos(r)*s*.18,.18,.65,.2,r),colors.pants);draw(model(x+Math.sin(r)*s*.42,y+.08,z+Math.cos(r)*s*.42,.32,.13,.2,r),colors.dark);draw(model(x+Math.sin(r)*s*.38,y+1.03,z+Math.cos(r)*s*.38,.15,.55,.16,r),colors.skin)}}
-function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot);drawSkater()}
+function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
 function resize(){let d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
-function trick(n){if(!player.board||!player.onGround&&player.trickT>0)return;player.trick=n;player.trickT=.65;player.combo+=1;let pts= n===1?120:n===2?100:140;player.score+=pts*player.combo;toast((n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")+"  +"+pts*player.combo)}
+function trick(n){if(!player.board||player.onGround||player.trickT>0)return;player.trick=n;player.trickT=.62;player.combo=Math.max(1,player.combo);player.pendingTrick=n;toast(n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")}
 function update(dt){if(paused||!started)return;let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=Math.hypot(player.vx,player.vz),boost=keys.ShiftLeft||keys.ShiftRight?1.55:1;
 if(player.board){let accel=keys.ShiftLeft||keys.ShiftRight?13:8;player.vx+=Math.sin(player.rot)*forward*accel*dt;player.vz+=Math.cos(player.rot)*forward*accel*dt;player.rot+=side*dt*(1.9+Math.min(speed,8)*.1);let drag=Math.pow(.985,dt*60);player.vx*=drag;player.vz*=drag;let max=13*boost;if(speed>max){player.vx*=max/speed;player.vz*=max/speed}player.x+=player.vx*dt;player.z+=player.vz*dt;
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
 resolveSolids();
-if(keys.Space&&player.onGround&&player.board){player.vy=6.7;player.onGround=false;keys.Space=false;player.combo=Math.max(1,player.combo)}
-player.y+=player.vy*dt;player.vy-=17*dt;if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;toast("Recolocado en el skatepark")}if(player.y<=0){if(!player.onGround&&player.trickT>0)toast("ATERRIZAJE · COMBO");player.y=0;player.vy=0;player.onGround=true;player.combo=0}
-if(player.trickT>0){player.trickT-=dt;if(player.trickT<=0)player.trick=0}
-if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);board.rot=player.rot+(player.trickT>0?player.trickT*4:0)}
+
+player.y+=player.vy*dt;player.vy-=17*dt;if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=0){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=0;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
+if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);if(player.trickT===0&&player.pendingTrick){player.pendingTrick=0;player.combo=0;toast("TRUCO FALLIDO")}
+if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);const progress=player.trickT>0?1-player.trickT/.62:0;board.rot=player.rot+(player.trick===2?progress*Math.PI*2:0);board.tilt=player.trick===1?Math.sin(progress*Math.PI*2)*.9:player.trick===3?Math.sin(progress*Math.PI*2)*-.9:0}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
 if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
 let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent="TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
@@ -83,7 +83,7 @@ function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.D
 let last=0;function frame(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
 if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;toast("Tabla recuperada")}
-if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=1;toast("OLLIE")}
+if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=0;player.pendingTrick=0;player.trick=0;player.trickT=0;toast("OLLIE")}
 if(e.code==="Digit1")trick(1);if(e.code==="Digit2")trick(2);if(e.code==="Digit3")trick(3);if(e.code==="Escape"){paused=!paused;toast(paused?"PAUSA":"CONTINUAR")}});addEventListener("keyup",e=>keys[e.code]=false);
 canvas.addEventListener("mousedown",e=>{mouseDown=true;lastX=e.clientX});addEventListener("mouseup",()=>mouseDown=false);addEventListener("mousemove",e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.001))}});
 document.getElementById("play").onclick=()=>{started=true;document.getElementById("start").style.display="none";canvas.requestPointerLock?.()};
