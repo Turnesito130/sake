@@ -100,3 +100,10 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Se añadieron articulaciones visuales separadas y variación de pose para movimiento, manual, grind y salto. La animación sigue siendo procedural y básica; no es captura de movimiento ni un rig esquelético avanzado.
 - El personaje lleva casco visible y detalles de contraste en la ropa para mejorar su lectura en cámara de tercera persona.
 - Se comprobó que el archivo `game.js` actualizado pasa el análisis sintáctico JavaScript. No se ha hecho todavía una prueba visual dentro de navegador ni una medición de rendimiento en Chromebook.
+
+
+## Hito 0.8 — primera pasada de ciudad con fachadas y mobiliario
+- Se añadieron capas de fachada a los 18 edificios: marcos y paneles de ventana, dinteles, alféizares, puertas, escaparates, marquesinas puntuales, cornisas y bandas verticales.
+- Se incorporaron elementos de escala urbana: paso de peatones, señales, jardineras, vegetación, marquesina de autobús, bancos y bolardos.
+- Todo se genera con geometría local WebGL y no añade recursos externos.
+- El archivo `game.js` pasa el análisis sintáctico JavaScript. Sigue pendiente ejecutar el juego en navegador para revisar solapamientos, composición visual y rendimiento; todavía no hay mediciones en Chromebook.
