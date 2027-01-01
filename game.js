@@ -29,6 +29,7 @@ const board={x:0,z:8,y:.18,rot:0,tilt:0,vx:0,vz:0};
 const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04],white:[.78,.81,.76],metal:[.22,.27,.28],wood:[.39,.25,.15],leaf:[.16,.31,.2],accent:[.88,.48,.22],shoe:[.12,.15,.17]};
 const objects=[];
 function box(x,y,z,sx,sy,sz,col,ry=0,rx=0){objects.push({m:model(x,y,z,sx,sy,sz,ry,rx),c:col})}
+function ellipsoid(x,y,z,sx,sy,sz,col){objects.push({m:model(x,y,z,sx,sy,sz),c:col,k:S})}
 box(0,-.25,0,130,.5,130,colors.ground);box(0,-.03,0,12,.08,120,colors.road);
 for(let i=-5;i<=5;i++){box(-6,.015,i*10,.12,.02,3,[.75,.78,.67]);box(6,.015,i*10,.12,.02,3,[.75,.78,.67])}
 for(let i=0;i<18;i++){let x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13);box(x,h/2,z,8,h,9,i%3===0?colors.glass:i%3===1?colors.brick:colors.blue,(i%2)*.08);box(x,h+.12,z,8.2,.25,9,[.11,.16,.18])}
@@ -51,8 +52,9 @@ for(let side of [-1,1])for(let i=0;i<8;i++){
  box(side*8.55,5.48,z,.42,.18,.42,colors.white);
  // Árboles con tronco y copa geométrica.
  box(side*14,1.15,z, .35,2.3,.35,colors.wood);
- box(side*14,2.8,z,2.3,2.5,2.3,colors.leaf);
- box(side*14,3.55,z,1.5,1.5,1.5,[.19,.36,.23]);
+ ellipsoid(side*14,2.8,z,1.15,1.35,1.15,colors.leaf);
+ ellipsoid(side*13.55,3.35,z+.18,.78,.9,.82,[.19,.36,.23]);
+ ellipsoid(side*14.35,3.22,z-.2,.72,.82,.76,[.2,.38,.24]);
 }
 for(let i=0;i<12;i++){
  const x=-5.5+(i%4)*3.7,z=18+Math.floor(i/4)*3.2;
@@ -120,9 +122,9 @@ function resolveSolids(){
   }
  }
 }
-function drawBoard(x,y,z,rot,tilt=0){draw(model(x,y,z,.98,.105,.31,rot,tilt),[.13,.16,.17]);draw(model(x,y+.059,z,.78,.018,.235,rot,tilt),[.72,.38,.16]);draw(model(x,y+.071,z,.46,.012,.055,rot,tilt),colors.lime);for(let s of [-1,1]){draw(model(x+Math.sin(rot)*s*.32,y-.105,z+Math.cos(rot)*s*.32,.16,.045,.12,rot,tilt),colors.metal);for(let t of [-1,1]){const wx=x+Math.sin(rot)*s*.32+Math.cos(rot)*t*.25,wz=z+Math.cos(rot)*s*.32-Math.sin(rot)*t*.25;draw(model(wx,y-.17,wz,.105,.105,.105,rot,tilt),colors.wheel,S);draw(model(wx,y-.17,wz,.04,.04,.04,rot,tilt),colors.white,S)}}}
-function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25,phase=performance.now()*.009*(1+moving*2),air=!player.onGround&&!player.grind,bend=(player.manual||player.grind)? .32 : air ? -.12 : .04;const sn=Math.sin(phase)*moving;draw(model(x,y+1.02+bend,z,.42,.64,.3,r),colors.shirt);draw(model(x,y+1.67+bend,z,.28,.3,.28,r),colors.skin,S);draw(model(x,y+1.82+bend,z,.3,.09,.3,r),colors.dark);for(let s of [-1,1]){const hipX=x+Math.sin(r)*s*.17,hipZ=z+Math.cos(r)*s*.17;const kneeSwing=player.board?sn*s*.22:sn*s*.5;const kneeY=y+.56+(air ? .12 : 0);draw(model(hipX+s*.02,y+.77+bend*.3,z+Math.cos(r)*s*.08,.2,.3,.22,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.25,kneeY,z+Math.cos(r)*kneeSwing*.25,.17,.42,.18,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.5,y+.22,z+Math.cos(r)*kneeSwing*.5,.3,.14,.2,r),colors.shoe);const armSwing=-sn*s*.32+(air?s*.12:0),shoulderY=y+1.27+bend*.4;draw(model(x+Math.sin(r)*s*.28,shoulderY,z+Math.cos(r)*s*.28,.14,.28,.15,r),colors.shirt);draw(model(x+Math.sin(r)*(s*.48+armSwing*.35),y+.98+bend*.2,z+Math.cos(r)*(s*.48+armSwing*.35),.13,.34,.14,r),colors.skin);draw(model(x+Math.sin(r)*(s*.58+armSwing*.6),y+.78+bend*.2,z+Math.cos(r)*(s*.58+armSwing*.6),.12,.13,.12,r),colors.skin,S)}}
-function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
+function drawBoard(x,y,z,rot,tilt=0){draw(model(x,.014,z,.62,.014,.28,rot),[.055,.075,.075],S);draw(model(x,y,z,.98,.105,.31,rot,tilt),[.13,.16,.17]);draw(model(x,y+.059,z,.78,.018,.235,rot,tilt),[.72,.38,.16]);draw(model(x,y+.071,z,.46,.012,.055,rot,tilt),colors.lime);for(let s of [-1,1]){draw(model(x+Math.sin(rot)*s*.32,y-.105,z+Math.cos(rot)*s*.32,.16,.045,.12,rot,tilt),colors.metal);for(let t of [-1,1]){const wx=x+Math.sin(rot)*s*.32+Math.cos(rot)*t*.25,wz=z+Math.cos(rot)*s*.32-Math.sin(rot)*t*.25;draw(model(wx,y-.17,wz,.105,.105,.105,rot,tilt),colors.wheel,S);draw(model(wx,y-.17,wz,.04,.04,.04,rot,tilt),colors.white,S)}}}
+function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,.018,z,.72,.018,.42),[.055,.075,.075],S);const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25,phase=performance.now()*.009*(1+moving*2),air=!player.onGround&&!player.grind,bend=(player.manual||player.grind)? .32 : air ? -.12 : .04;const sn=Math.sin(phase)*moving;draw(model(x,y+1.02+bend,z,.42,.64,.3,r),colors.shirt);draw(model(x,y+1.67+bend,z,.28,.3,.28,r),colors.skin,S);draw(model(x,y+1.82+bend,z,.3,.09,.3,r),colors.dark);for(let s of [-1,1]){const hipX=x+Math.sin(r)*s*.17,hipZ=z+Math.cos(r)*s*.17;const kneeSwing=player.board?sn*s*.22:sn*s*.5;const kneeY=y+.56+(air ? .12 : 0);draw(model(hipX+s*.02,y+.77+bend*.3,z+Math.cos(r)*s*.08,.2,.3,.22,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.25,kneeY,z+Math.cos(r)*kneeSwing*.25,.17,.42,.18,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.5,y+.22,z+Math.cos(r)*kneeSwing*.5,.3,.14,.2,r),colors.shoe);const armSwing=-sn*s*.32+(air?s*.12:0),shoulderY=y+1.27+bend*.4;draw(model(x+Math.sin(r)*s*.28,shoulderY,z+Math.cos(r)*s*.28,.14,.28,.15,r),colors.shirt);draw(model(x+Math.sin(r)*(s*.48+armSwing*.35),y+.98+bend*.2,z+Math.cos(r)*(s*.48+armSwing*.35),.13,.34,.14,r),colors.skin);draw(model(x+Math.sin(r)*(s*.58+armSwing*.6),y+.78+bend*.2,z+Math.cos(r)*(s*.58+armSwing*.6),.12,.13,.12,r),colors.skin,S)}}
+function world(){for(let o of objects)draw(o.m,o.c,o.k||C);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
 function resize(){let d=Math.min(devicePixelRatio||1,1.5)*renderScale;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 const qualitySelect=document.getElementById("quality");if(qualitySelect){qualitySelect.addEventListener("change",()=>setQuality(qualitySelect.value));setQuality(qualitySelect.value);}
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
