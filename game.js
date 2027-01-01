@@ -14,6 +14,8 @@ function mesh(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.
 function cube(){let faces=[[[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],[[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],[[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],[[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],[[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],[[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]];let a=[];for(let f of faces){let v=[f[1],f[2],f[3],f[1],f[3],f[4]];for(let q of v)a.push(...q,...f[0]);}return mesh(a)}
 function sphere(){let a=[],lat=10,lon=14;for(let y=0;y<lat;y++){let t1=y*Math.PI/lat,t2=(y+1)*Math.PI/lat;for(let x=0;x<lon;x++){let p1=x*2*Math.PI/lon,p2=(x+1)*2*Math.PI/lon;let v=[[Math.sin(t1)*Math.cos(p1),Math.cos(t1),Math.sin(t1)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p1),Math.cos(t2),Math.sin(t2)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p2),Math.cos(t2),Math.sin(t2)*Math.sin(p2)],[Math.sin(t1)*Math.cos(p2),Math.cos(t1),Math.sin(t1)*Math.sin(p2)]];for(let q of [v[0],v[1],v[2],v[0],v[2],v[3]])a.push(...q,...q)}}return mesh(a)}
 const C=cube(),S=sphere();
+function cylinderY(segments=16){let a=[];for(let i=0;i<segments;i++){let p=i/segments*Math.PI*2,q=(i+1)/segments*Math.PI*2;let n0=[Math.cos(p),0,Math.sin(p)],n1=[Math.cos(q),0,Math.sin(q)];let v0=[n0[0],-1,n0[2]],v1=[n1[0],-1,n1[2]],v2=[n1[0],1,n1[2]],v3=[n0[0],1,n0[2]];for(let [v,n] of [[v0,n0],[v1,n1],[v2,n1],[v0,n0],[v2,n1],[v3,n0]])a.push(...v,...n)}return mesh(a)}
+const railTube=cylinderY(20);
 function matMul(a,b){let o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
 function model(x,y,z,sx,sy,sz,ry=0,rx=0){let c=Math.cos(ry),s=Math.sin(ry),cr=Math.cos(rx),sr=Math.sin(rx);return new Float32Array([c*sx,0,-s*sx,0,s*sr*sy,cr*sy,c*sr*sy,0,s*cr*sz,-sr*sz,c*cr*sz,0,x,y,z,1])}
 function perspective(f,a,n,f2){let t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(f2+n)/(n-f2),-1,0,0,2*f2*n/(n-f2),0])}
@@ -92,7 +94,7 @@ for(let i=0;i<14;i++){
 box(-7,.65,1,7,1.3,2,colors.concrete,0,-.24);box(8,.55,-4,6,1.1,2,colors.concrete,0,.2);
 box(0,.35,-9,5,.7,1.2,colors.concrete);box(0,.75,-9,5.1,.12,1.3,colors.lime);
 box(-3,.5,7,4,1,1.2,colors.concrete);box(-3,1.04,7,4.1,.08,1.3,colors.lime);
-for(let x of [-8,8]){box(x,.65,-1,.16,1.3,.16,colors.dark);box(x,.65,2,.16,1.3,.16,colors.dark);box(x,.65,.5,.16,.16,3.2,colors.dark)}
+for(let x of [-8,8]){box(x,.65,-1,.16,1.3,.16,colors.dark);box(x,.65,2,.16,1.3,.16,colors.dark);objects.push({m:model(x,.65,.5,.075,1.6,.075,0,Math.PI/2),c:colors.metal,k:railTube})}
 for(let i=0;i<24;i++){let x=-34+(i%8)*10,z=30+Math.floor(i/8)*10;box(x,1.5,z,6,3,6,colors.brick);box(x,3.1,z,6.3,.2,6.3,colors.dark)}
 // Colisiones físicas sencillas: cajas sólidas del skatepark (coordenadas del mundo).
 const solids=[
