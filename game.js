@@ -233,7 +233,7 @@ function resolveSolids(){
   }
  }
 }
-function drawBoard(x,y,z,rot,tilt=0){draw(model(x,y-.052,z,1,.045,1.02,rot,tilt),[.055,.065,.067],deckMesh);draw(model(x,y,z,1,.07,1.02,rot,tilt),[.13,.16,.17],deckMesh);draw(model(x,y+.045,z,1,.012,.96,rot,tilt),[.72,.38,.16],deckMesh);draw(model(x,y+.054,z,1,.008,.78,rot,tilt),[.17,.20,.19],deckMesh);draw(model(x,y+.061,z,1,.006,.56,rot,tilt),colors.lime,deckMesh);for(let end of [-1,1]){const tx=x-Math.sin(rot)*end*.34,tz=z+Math.cos(rot)*end*.34;draw(model(tx,y-.105,tz,.29,.045,.075,rot),colors.metal);for(let side of [-1,1]){const wx=tx+Math.cos(rot)*side*.205,wz=tz-Math.sin(rot)*side*.205;draw(model(wx,y-.17,wz,.105,.105,.105,rot),colors.wheel,S);draw(model(wx,y-.17,wz,.045,.045,.045,rot),colors.white,S);draw(model(wx,y-.17,wz,.018,.048,.048,rot),colors.accent,S);}}}
+function drawBoard(x,y,z,rot,tilt=0){draw(model(x,y-.052,z,1,1,1.02,rot,tilt),[.055,.065,.067],deckMesh);draw(model(x,y,z,1,1,1.02,rot,tilt),[.13,.16,.17],deckMesh);draw(model(x,y+.045,z,1,.012,.96,rot,tilt),[.72,.38,.16],deckMesh);draw(model(x,y+.054,z,1,.008,.78,rot,tilt),[.17,.20,.19],deckMesh);draw(model(x,y+.061,z,1,.006,.56,rot,tilt),colors.lime,deckMesh);for(let end of [-1,1]){const tx=x-Math.sin(rot)*end*.34,tz=z+Math.cos(rot)*end*.34;draw(model(tx,y-.105,tz,.29,.045,.075,rot),colors.metal);for(let side of [-1,1]){const wx=tx+Math.cos(rot)*side*.205,wz=tz-Math.sin(rot)*side*.205;draw(model(wx,y-.17,wz,.105,.105,.105,rot),colors.wheel,S);draw(model(wx,y-.17,wz,.045,.045,.045,rot),colors.white,S);draw(model(wx,y-.17,wz,.018,.048,.048,rot),colors.accent,S);}}}
 function drawSkater(){
  const x=player.x,y=player.y,z=player.z,r=player.rot;
  const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25;
