@@ -93,3 +93,10 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Las barras horizontales de los dos rails se sustituyeron por mallas cilíndricas metálicas de 20 segmentos, con silueta redondeada y mejor lectura de los trucos de grind.
 - Se mantiene la geometría local generada en WebGL; no se incorporan modelos ni librerías remotas.
 - Se verificó la compilación sintáctica del `game.js` actualizado. La comprobación no sustituye una ejecución visual real.
+
+
+## Hito 0.7 — silueta articulada del skater
+- Se sustituyó el personaje construido principalmente con cajas por volúmenes elipsoidales suaves para cabeza, casco, torso, cadera, hombros, codos, rodillas, brazos, piernas y calzado.
+- Se añadieron articulaciones visuales separadas y variación de pose para movimiento, manual, grind y salto. La animación sigue siendo procedural y básica; no es captura de movimiento ni un rig esquelético avanzado.
+- El personaje lleva casco visible y detalles de contraste en la ropa para mejorar su lectura en cámara de tercera persona.
+- Se comprobó que el archivo `game.js` actualizado pasa el análisis sintáctico JavaScript. No se ha hecho todavía una prueba visual dentro de navegador ni una medición de rendimiento en Chromebook.
