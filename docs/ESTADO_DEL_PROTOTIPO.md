@@ -32,7 +32,7 @@
 ## Pendiente de implementación
 - [x] Primera mejora de control: aceleración progresiva, freno al mantener S y giro ligado a la velocidad. Sigue siendo una física arcade inicial.
 - [ ] Colisiones completas con rampas, bordillos, edificios y geometría irregular.
-- [x] Primera mecánica de manual con equilibrio lateral (C + A/D) y puntuación al terminar; todavía sin animación corporal.
+- [x] Primera mecánica de manual con equilibrio lateral (C + A/D), inclinación visible de la tabla y puntuación al terminar; todavía sin animación corporal.
 - [x] Primer grind 50-50 en los dos rails de prueba: entrada con G mientras se está en el aire, equilibrio lateral y salida/caída; es una implementación inicial limitada a esos rails.
 - [ ] Ampliar grinds/slides a más obstáculos, añadir detección automática y animaciones específicas.
 - [ ] Aterrizajes con orientación, equilibrio y penalización por caer mal.
@@ -50,6 +50,7 @@
 - [ ] Verificar apertura offline mediante doble clic en `index.html`.
 - [ ] Revisar errores de consola y estabilidad durante 10 minutos.
 - [ ] Medir FPS y ajustar geometría para Chromebook.
+- [ ] Confirmar ejecución de GitHub Actions; se añadió una comprobación automática de sintaxis JavaScript y ausencia de referencias CDN, pero todavía no aparece una ejecución asociada.
 
 ## Limitaciones conocidas
 - El mundo es un escenario de prueba procedural, no una ciudad completa.
