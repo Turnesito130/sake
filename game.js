@@ -55,6 +55,40 @@ for(let x of [-4.6,-3.1,-1.6,0,1.6,3.1,4.6])box(x,.035,38.2,.035,.025,.5,colors.
 box(0,-.25,0,130,.5,130,colors.ground);box(0,-.03,0,12,.08,120,colors.road);
 for(let i=-5;i<=5;i++){box(-6,.015,i*10,.12,.02,3,[.75,.78,.67]);box(6,.015,i*10,.12,.02,3,[.75,.78,.67])}
 for(let i=0;i<18;i++){let x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13);box(x,h/2,z,8,h,9,i%3===0?colors.glass:i%3===1?colors.brick:colors.blue,(i%2)*.08);box(x,h+.12,z,8.2,.25,9,[.11,.16,.18])}
+
+// Fachadas urbanas: huecos visuales, marcos, dinteles, escaparates y cornisas.
+for(let i=0;i<18;i++){
+ const x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13),front=z-4.58;
+ const floors=Math.min(3,Math.floor((h-1.5)/3));
+ // Zócalo y cornisa frontal.
+ box(x,.34,front-.08,7.85,.68,.22,i%2?colors.dark:colors.concrete);
+ box(x,h-.12,front-.12,8.18,.24,.34,colors.white);
+ for(let floor=0;floor<floors;floor++){
+  const wy=1.9+floor*2.65;
+  for(let col=-1;col<=1;col++){
+   const wx=x+col*2.35;
+   box(wx,wy,front-.15,1.62,1.72,.18,colors.dark);
+   box(wx,wy,front-.255,1.38,1.46,.055,colors.glass);
+   box(wx,wy,front-.3,.075,1.5,.07,colors.white);
+   box(wx,wy,front-.3,1.48,.075,.07,colors.white);
+   box(wx,wy-.88,front-.31,1.78,.13,.32,colors.concrete);
+   box(wx,wy+.89,front-.3,1.78,.12,.28,colors.dark);
+   box(wx,wy,front-.34,.055,1.4,.035,colors.metal);
+  }
+ }
+ // Planta baja con entrada y marquesina en algunos locales.
+ box(x-2.45,1.12,front-.18,1.35,2.15,.22,colors.dark);
+ box(x-2.45,1.12,front-.315,1.08,1.87,.05,colors.glass);
+ box(x-2.45,1.12,front-.36,.07,1.86,.04,colors.metal);
+ box(x+1.05,1.18,front-.18,2.05,2.25,.2,colors.dark);
+ box(x+1.05,1.18,front-.31,1.78,1.96,.05,i%2?colors.blue:colors.glass);
+ if(i%3===0){
+  box(x+.65,2.48,front-.55,4.2,.16,1.05,colors.accent);
+  box(x+.65,2.37,front-.98,4.2,.12,.12,colors.white);
+ }
+ // Bandas verticales y bajantes para dar escala a la fachada.
+ for(let side of [-1,1])box(x+side*3.92,h*.48,front-.08,.12,h*.94,.22,colors.dark);
+}
 for(let x of [-18,18])for(let z of [-14,0,14]){box(x,1.6,z,8,3.2,8,colors.concrete);box(x,3.3,z,8.2,.2,8.2,colors.dark)}
 
 // Detalle urbano procedural: fachadas, ventanas, aceras, farolas, árboles y mobiliario.
