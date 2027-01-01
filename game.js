@@ -32,6 +32,35 @@ box(0,.35,-9,5,.7,1.2,colors.concrete);box(0,.75,-9,5.1,.12,1.3,colors.lime);
 box(-3,.5,7,4,1,1.2,colors.concrete);box(-3,1.04,7,4.1,.08,1.3,colors.lime);
 for(let x of [-8,8]){box(x,.65,-1,.16,1.3,.16,colors.dark);box(x,.65,2,.16,1.3,.16,colors.dark);box(x,.65,.5,.16,.16,3.2,colors.dark)}
 for(let i=0;i<24;i++){let x=-34+(i%8)*10,z=30+Math.floor(i/8)*10;box(x,1.5,z,6,3,6,colors.brick);box(x,3.1,z,6.3,.2,6.3,colors.dark)}
+// Colisiones físicas sencillas: cajas sólidas del skatepark (coordenadas del mundo).
+const solids=[
+{x:0,z:-9,hx:2.5,hz:.6,height:.82},
+{x:-3,z:7,hx:2,hz:.6,height:1.16},
+{x:-8,z:-1,hx:.18,hz:.18,height:1.3},
+{x:-8,z:2,hx:.18,hz:.18,height:1.3},
+{x:8,z:-1,hx:.18,hz:.18,height:1.3},
+{x:8,z:2,hx:.18,hz:.18,height:1.3}
+];
+function resolveSolids(){
+ const radius=player.board?.38:.28;
+ for(const o of solids){
+  if(player.y>o.height+.15)continue;
+  const px=Math.max(o.x-o.hx,Math.min(player.x,o.x+o.hx));
+  const pz=Math.max(o.z-o.hz,Math.min(player.z,o.z+o.hz));
+  let dx=player.x-px,dz=player.z-pz,d2=dx*dx+dz*dz;
+  if(d2<radius*radius){
+   if(d2<1e-8){
+    const ox=o.hx+radius-Math.abs(player.x-o.x),oz=o.hz+radius-Math.abs(player.z-o.z);
+    if(ox<oz)player.x=o.x+(player.x<o.x?-1:1)*(o.hx+radius);
+    else player.z=o.z+(player.z<o.z?-1:1)*(o.hz+radius);
+   }else{
+    const d=Math.sqrt(d2),push=(radius-d)/d;
+    player.x+=dx*push;player.z+=dz*push;
+   }
+   if(Math.abs(player.vx)>Math.abs(player.vz))player.vx=0;else player.vz=0;
+  }
+ }
+}
 function drawBoard(x,y,z,rot){draw(model(x,y,z,.95,.12,.3,rot),[.16,.19,.2]);for(let s of [-1,1])for(let t of [-1,1])draw(model(x+Math.sin(rot)*s*.31+Math.cos(rot)*t*.25,y-.14,z+Math.cos(rot)*s*.31-Math.sin(rot)*t*.25,.13,.13,.13,rot),colors.wheel,S)}
 function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,y+.92,z,.43,.82,.28,r),colors.shirt);draw(model(x,y+1.55,z,.31,.31,.31,r),colors.skin,S);for(let s of [-1,1]){draw(model(x+Math.sin(r)*s*.18,y+.35,z+Math.cos(r)*s*.18,.18,.65,.2,r),colors.pants);draw(model(x+Math.sin(r)*s*.42,y+.08,z+Math.cos(r)*s*.42,.32,.13,.2,r),colors.dark);draw(model(x+Math.sin(r)*s*.38,y+1.03,z+Math.cos(r)*s*.38,.15,.55,.16,r),colors.skin)}}
 function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot);drawSkater()}
@@ -41,8 +70,9 @@ function trick(n){if(!player.board||!player.onGround&&player.trickT>0)return;pla
 function update(dt){if(paused||!started)return;let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=Math.hypot(player.vx,player.vz),boost=keys.ShiftLeft||keys.ShiftRight?1.55:1;
 if(player.board){let accel=keys.ShiftLeft||keys.ShiftRight?13:8;player.vx+=Math.sin(player.rot)*forward*accel*dt;player.vz+=Math.cos(player.rot)*forward*accel*dt;player.rot+=side*dt*(1.9+Math.min(speed,8)*.1);let drag=Math.pow(.985,dt*60);player.vx*=drag;player.vz*=drag;let max=13*boost;if(speed>max){player.vx*=max/speed;player.vz*=max/speed}player.x+=player.vx*dt;player.z+=player.vz*dt;
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
+resolveSolids();
 if(keys.Space&&player.onGround&&player.board){player.vy=6.7;player.onGround=false;keys.Space=false;player.combo=Math.max(1,player.combo)}
-player.y+=player.vy*dt;player.vy-=17*dt;if(player.y<=0){if(!player.onGround&&player.trickT>0)toast("ATERRIZAJE · COMBO");player.y=0;player.vy=0;player.onGround=true;player.combo=0}
+player.y+=player.vy*dt;player.vy-=17*dt;if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;toast("Recolocado en el skatepark")}if(player.y<=0){if(!player.onGround&&player.trickT>0)toast("ATERRIZAJE · COMBO");player.y=0;player.vy=0;player.onGround=true;player.combo=0}
 if(player.trickT>0){player.trickT-=dt;if(player.trickT<=0)player.trick=0}
 if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);board.rot=player.rot+(player.trickT>0?player.trickT*4:0)}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
