@@ -18,7 +18,7 @@
 - [x] Indicadores de velocidad, puntos y estado de la tabla.
 
 ## Pendiente de implementación
-- [ ] Física de velocidad y aceleración más natural, con frenada y giro progresivos.
+- [x] Primera mejora de control: aceleración progresiva, freno al mantener S y giro ligado a la velocidad. Sigue siendo una física arcade inicial.
 - [ ] Colisiones completas con rampas, bordillos, edificios y geometría irregular.
 - [ ] Detección de grinds/slides y equilibrio de manuals.
 - [ ] Aterrizajes con orientación, equilibrio y penalización por caer mal.
