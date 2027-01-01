@@ -124,6 +124,36 @@ for(let i=0;i<14;i++){
  box(.9,.012,z,.12,.025,1.9,colors.white);
 }
 
+// Espacio público: paso de peatones, paradas, jardineras y mobiliario urbano.
+for(let stripe=-4;stripe<=4;stripe++)box(stripe*1.12,.025,-18,.62,.035,3.1,colors.white);
+for(let side of [-1,1]){
+ const sx=side*12.2;
+ // Jardineras bajas con vegetación.
+ for(let z of [-8,8,24]){
+  box(sx,.28,z,3.2,.56,2.4,colors.concrete);
+  box(sx,.59,z,2.85,.12,2.05,colors.wood);
+  box(sx,.92,z,1.05,.72,.92,colors.leaf);
+  ellipsoid(sx-.35,1.2,z+.12,.62,.58,.58,[.2,.39,.24]);
+  ellipsoid(sx+.4,1.16,z-.18,.58,.52,.56,[.18,.34,.21]);
+ }
+ // Señales de calle sobre postes metálicos.
+ box(side*7.2,2.15,-20,.09,4.3,.09,colors.metal);
+ box(side*7.2,3.75,-20,.9,.72,.12,colors.blue);
+ box(side*7.2,3.75,-20.09,.72,.52,.035,colors.white);
+}
+// Marquesina sencilla de parada: techo, panel trasero y banco.
+box(-15,2.35,-31,5.4,.18,2.1,colors.dark);
+box(-17.55,1.35,-30.05,.12,2.1,.12,colors.metal);
+box(-12.45,1.35,-30.05,.12,2.1,.12,colors.metal);
+box(-15,1.45,-31.92,5.1,1.9,.09,colors.glass);
+box(-15,.62,-29.85,3.3,.14,.62,colors.wood);
+for(let x of [-16.3,-13.7])box(x,.32,-29.85,.1,.6,.1,colors.metal);
+// Bancos adicionales y bolardos para dar escala a las aceras.
+for(let z of [-22,2,26]){
+ box(9.8,.48,z,2.4,.14,.62,colors.wood);
+ for(let x of [8.85,10.75])box(x,.24,z,.12,.48,.12,colors.metal);
+ for(let x of [-8.8,-7.6,7.6,8.8])ellipsoid(x,.42,z+1.5,.16,.42,.16,colors.metal);
+}
 // Skatepark obstacles: banks, quarter pipes, ledges and rails
 box(-7,.65,1,7,1.3,2,colors.concrete,0,-.24);box(8,.55,-4,6,1.1,2,colors.concrete,0,.2);
 box(0,.35,-9,5,.7,1.2,colors.concrete);box(0,.75,-9,5.1,.12,1.3,colors.lime);
