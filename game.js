@@ -2,7 +2,7 @@
 const canvas=document.getElementById("game"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 if(!gl){document.getElementById("toast").textContent="Este navegador no permite WebGL.";document.getElementById("toast").style.opacity=1;return;}
 const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying vec3 normal;varying vec3 worldPos;void main(){vec4 w=model*vec4(p,1.);worldPos=w.xyz;vec3 bx=normalize(model[0].xyz);vec3 by=normalize(model[1].xyz);vec3 bz=normalize(model[2].xyz);normal=mat3(bx,by,bz)*n;gl_Position=mvp*vec4(p,1.);}`;
-const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;uniform vec3 cameraPos;varying vec3 normal;varying vec3 worldPos;
+const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;uniform vec3 lightColor;uniform vec3 cameraPos;varying vec3 normal;varying vec3 worldPos;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
 void main(){
@@ -17,7 +17,7 @@ void main(){
  float roughness=mix(.22,.82,road+concrete*.55);
  float spec=pow(max(dot(N,H),0.0),mix(72.0,12.0,roughness))*(.035+glass*.42);
  float fresnel=pow(1.0-max(dot(N,V),0.0),4.0)*glass*.22;
- vec3 col=tint*(hemi+ndl*.78)*grain+vec3(spec+fresnel);
+ vec3 col=tint*(hemi+ndl*.82*lightColor)*grain+vec3(spec+fresnel);
  float edge=pow(1.0-max(dot(N,V),0.0),3.0)*.055;
  col+=vec3(edge);
  // Contraste tonal suave para evitar que las superficies se laven.
@@ -273,7 +273,14 @@ function drawSkater(){
   limb(wrist[0],wrist[1]-.12,wrist[2],.09,.105,.085,colors.skin);
  }
 }
-function world(){for(let o of objects)draw(o.m,o.c,o.k||C);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
+function world(){
+ for(let o of objects)draw(o.m,o.c,o.k||C);
+ // Sombras de contacto sencillas para anclar visualmente tabla y skater al suelo.
+ draw(model(board.x,.014,board.z,.78,.012,.43,board.rot),[.055,.065,.067],S);
+ draw(model(player.x,.016,player.z,.62,.013,.38,player.rot),[.065,.073,.073],S);
+ drawBoard(board.x,board.y,board.z,board.rot,board.tilt);
+ drawSkater();
+}
 function resize(){let d=Math.min(devicePixelRatio||1,1.5)*renderScale;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 const qualitySelect=document.getElementById("quality");if(qualitySelect){qualitySelect.addEventListener("change",()=>setQuality(qualitySelect.value));setQuality(qualitySelect.value);}
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
@@ -291,7 +298,7 @@ else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
 if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
 let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent=player.grind?"GRIND · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":player.manual?"MANUAL · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":"TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
 }
-function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);let target=[player.x,player.y+1,player.z],dist=player.board?7:8;let desired=[player.x-Math.sin(yaw)*dist,player.y+3.8+pitch*4,player.z-Math.cos(yaw)*dist];cameraPos=add(cameraPos,mul(sub(desired,cameraPos),.14));view=look(cameraPos,target);world()}
+function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniform3f(loc.light,.42,.84,.34);gl.uniform3f(gl.getUniformLocation(prog,"lightColor"),1.0,.94,.84);let target=[player.x,player.y+1,player.z],dist=player.board?7:8;let desired=[player.x-Math.sin(yaw)*dist,player.y+3.8+pitch*4,player.z-Math.cos(yaw)*dist];cameraPos=add(cameraPos,mul(sub(desired,cameraPos),.14));view=look(cameraPos,target);world()}
 let last=0,accumulator=0;const FIXED_STEP=1/120;function frame(t){let elapsed=Math.min((t-last)/1000||0,.05);last=t;accumulator=Math.min(accumulator+elapsed,.1);while(accumulator>=FIXED_STEP){update(FIXED_STEP);accumulator-=FIXED_STEP}render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
 addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
 if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;toast("Tabla recuperada")}
