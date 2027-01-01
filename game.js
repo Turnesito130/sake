@@ -2,10 +2,10 @@
 const canvas=document.getElementById("game"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 if(!gl){document.getElementById("toast").textContent="Este navegador no permite WebGL.";document.getElementById("toast").style.opacity=1;return;}
 const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying vec3 normal;varying vec3 worldPos;void main(){vec4 w=model*vec4(p,1.);worldPos=w.xyz;vec3 bx=normalize(model[0].xyz);vec3 by=normalize(model[1].xyz);vec3 bz=normalize(model[2].xyz);normal=mat3(bx,by,bz)*n;gl_Position=mvp*vec4(p,1.);}`;
-const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;varying vec3 normal;varying vec3 worldPos;void main(){float l=max(dot(normalize(normal),normalize(lightDir)),0.);float hemi=.32+.68*l;float fog=smoothstep(42.,105.,length(worldPos.xz));vec3 col=tint*hemi;col=mix(col,vec3(.48,.62,.62),fog*.75);gl_FragColor=vec4(col,1.);}`;
+const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;uniform vec3 cameraPos;varying vec3 normal;varying vec3 worldPos;void main(){vec3 N=normalize(normal);vec3 L=normalize(lightDir);vec3 V=normalize(cameraPos-worldPos);vec3 H=normalize(L+V);float ndl=max(dot(N,L),0.);float hemi=.30+.42*max(N.y,0.);float diffuse=ndl*.72;float spec=pow(max(dot(N,H),0.),28.)*.18;float rim=pow(1.-max(dot(N,V),0.),3.)*.10;vec3 col=tint*(hemi+diffuse)+vec3(spec+rim);col=pow(max(col,vec3(0.)),vec3(.92));float fog=smoothstep(48.,118.,length(worldPos.xz));col=mix(col,vec3(.52,.66,.68),fog*.82);gl_FragColor=vec4(col,1.);}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
-const loc={p:gl.getAttribLocation(prog,"p"),n:gl.getAttribLocation(prog,"n"),mvp:gl.getUniformLocation(prog,"mvp"),model:gl.getUniformLocation(prog,"model"),tint:gl.getUniformLocation(prog,"tint"),light:gl.getUniformLocation(prog,"lightDir")};
+const loc={p:gl.getAttribLocation(prog,"p"),n:gl.getAttribLocation(prog,"n"),mvp:gl.getUniformLocation(prog,"mvp"),model:gl.getUniformLocation(prog,"model"),tint:gl.getUniformLocation(prog,"tint"),light:gl.getUniformLocation(prog,"lightDir"),camera:gl.getUniformLocation(prog,"cameraPos")};
 function mesh(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/6}}
 function cube(){let faces=[[[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],[[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],[[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],[[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],[[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],[[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]];let a=[];for(let f of faces){let v=[f[1],f[2],f[3],f[1],f[3],f[4]];for(let q of v)a.push(...q,...f[0]);}return mesh(a)}
 function sphere(){let a=[],lat=10,lon=14;for(let y=0;y<lat;y++){let t1=y*Math.PI/lat,t2=(y+1)*Math.PI/lat;for(let x=0;x<lon;x++){let p1=x*2*Math.PI/lon,p2=(x+1)*2*Math.PI/lon;let v=[[Math.sin(t1)*Math.cos(p1),Math.cos(t1),Math.sin(t1)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p1),Math.cos(t2),Math.sin(t2)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p2),Math.cos(t2),Math.sin(t2)*Math.sin(p2)],[Math.sin(t1)*Math.cos(p2),Math.cos(t1),Math.sin(t1)*Math.sin(p2)]];for(let q of [v[0],v[1],v[2],v[0],v[2],v[3]])a.push(...q,...q)}}return mesh(a)}
@@ -15,19 +15,51 @@ function model(x,y,z,sx,sy,sz,ry=0,rx=0){let c=Math.cos(ry),s=Math.sin(ry),cr=Ma
 function perspective(f,a,n,f2){let t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(f2+n)/(n-f2),-1,0,0,2*f2*n/(n-f2),0])}
 function look(eye,at){let z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
 const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
-function draw(m,color,kind=C){gl.bindBuffer(gl.ARRAY_BUFFER,kind.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);let vp=matMul(proj,view);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.mvp,false,matMul(vp,m));gl.uniform3fv(loc.tint,color);gl.drawArrays(gl.TRIANGLES,0,kind.count)}
+function draw(m,color,kind=C){gl.bindBuffer(gl.ARRAY_BUFFER,kind.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);let vp=matMul(proj,view);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.mvp,false,matMul(vp,m));gl.uniform3fv(loc.tint,color);gl.uniform3fv(loc.camera,cameraPos);gl.drawArrays(gl.TRIANGLES,0,kind.count)}
 let proj,view,keys={},mouseDown=false,lastX=0,yaw=0,pitch=.2,paused=false,started=false,cameraPos=[0,4,15];
 const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0,pendingTrick:0,manual:0,manualTime:0,balance:0,grind:null,grindTime:0};
 let grindPressed=false;
 const board={x:0,z:8,y:.18,rot:0,tilt:0,vx:0,vz:0};
-const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04]};
+const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04],white:[.78,.81,.76],metal:[.22,.27,.28],wood:[.39,.25,.15],leaf:[.16,.31,.2],accent:[.88,.48,.22],shoe:[.12,.15,.17]};
 const objects=[];
 function box(x,y,z,sx,sy,sz,col,ry=0,rx=0){objects.push({m:model(x,y,z,sx,sy,sz,ry,rx),c:col})}
 box(0,-.25,0,130,.5,130,colors.ground);box(0,-.03,0,12,.08,120,colors.road);
 for(let i=-5;i<=5;i++){box(-6,.015,i*10,.12,.02,3,[.75,.78,.67]);box(6,.015,i*10,.12,.02,3,[.75,.78,.67])}
 for(let i=0;i<18;i++){let x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13);box(x,h/2,z,8,h,9,i%3===0?colors.glass:i%3===1?colors.brick:colors.blue,(i%2)*.08);box(x,h+.12,z,8.2,.25,9,[.11,.16,.18])}
 for(let x of [-18,18])for(let z of [-14,0,14]){box(x,1.6,z,8,3.2,8,colors.concrete);box(x,3.3,z,8.2,.2,8.2,colors.dark)}
-// Skatepark obstacles: banks, quarter pipes, ledges and rails
+
+// Detalle urbano procedural: fachadas, ventanas, aceras, farolas, árboles y mobiliario.
+for(let row=0;row<3;row++)for(let col=0;col<4;col++){
+ const x=-49+col*13+(row%2)*2,z=-42-row*15;
+ box(x,1.2,z,7.5,2.4,.18,colors.dark);
+ for(let wx=-2;wx<=2;wx+=2)for(let wy=0;wy<2;wy++)box(x+wx,1.0+wy*.82,z-.12,1.05,.62,.08,(wx+wy)%2?colors.glass:colors.blue);
+ box(x,2.55,z-.15,7.7,.16,.3,colors.white);
+}
+for(let side of [-1,1])for(let i=0;i<8;i++){
+ const x=side*10.5,z=-48+i*13;
+ box(x,.08,z,3,.16,10,colors.concrete);
+ box(x,.18,z+4.6,3,.12,.35,colors.white);
+ // Farola con brazo y luminaria.
+ box(side*9.5,2.8,z, .12,5.6,.12,colors.metal);
+ box(side*9,5.55,z,.9,.12,.12,colors.metal);
+ box(side*8.55,5.48,z,.42,.18,.42,colors.white);
+ // Árboles con tronco y copa geométrica.
+ box(side*14,1.15,z, .35,2.3,.35,colors.wood);
+ box(side*14,2.8,z,2.3,2.5,2.3,colors.leaf);
+ box(side*14,3.55,z,1.5,1.5,1.5,[.19,.36,.23]);
+}
+for(let i=0;i<12;i++){
+ const x=-5.5+(i%4)*3.7,z=18+Math.floor(i/4)*3.2;
+ box(x,.42,z,2.6,.12,.62,colors.wood);
+ box(x,.72,z-.22,2.6,.55,.12,colors.wood);
+ for(let leg of [-1,1])box(x+leg*1.05,.2,z,.12,.42,.12,colors.metal);
+}
+for(let i=0;i<14;i++){
+ const z=-28+i*4.2;
+ box(-.9,.012,z,.12,.025,1.9,colors.white);
+ box(.9,.012,z,.12,.025,1.9,colors.white);
+}
+\n// Skatepark obstacles: banks, quarter pipes, ledges and rails
 box(-7,.65,1,7,1.3,2,colors.concrete,0,-.24);box(8,.55,-4,6,1.1,2,colors.concrete,0,.2);
 box(0,.35,-9,5,.7,1.2,colors.concrete);box(0,.75,-9,5.1,.12,1.3,colors.lime);
 box(-3,.5,7,4,1,1.2,colors.concrete);box(-3,1.04,7,4.1,.08,1.3,colors.lime);
@@ -82,7 +114,7 @@ function resolveSolids(){
  }
 }
 function drawBoard(x,y,z,rot,tilt=0){draw(model(x,y,z,.95,.12,.3,rot,tilt),[.16,.19,.2]);for(let s of [-1,1])for(let t of [-1,1])draw(model(x+Math.sin(rot)*s*.31+Math.cos(rot)*t*.25,y-.14,z+Math.cos(rot)*s*.31-Math.sin(rot)*t*.25,.13,.13,.13,rot),colors.wheel,S)}
-function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,y+.92,z,.43,.82,.28,r),colors.shirt);draw(model(x,y+1.55,z,.31,.31,.31,r),colors.skin,S);for(let s of [-1,1]){draw(model(x+Math.sin(r)*s*.18,y+.35,z+Math.cos(r)*s*.18,.18,.65,.2,r),colors.pants);draw(model(x+Math.sin(r)*s*.42,y+.08,z+Math.cos(r)*s*.42,.32,.13,.2,r),colors.dark);draw(model(x+Math.sin(r)*s*.38,y+1.03,z+Math.cos(r)*s*.38,.15,.55,.16,r),colors.skin)}}
+function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;const speed=Math.hypot(player.vx,player.vz),moving=player.board?Math.min(1,speed/7):.25,phase=performance.now()*.009*(1+moving*2),air=!player.onGround&&!player.grind,bend=player.manual||player.grind?.32:air?-.12:.04;const sn=Math.sin(phase)*moving;draw(model(x,y+1.02+bend,z,.42,.64,.3,r),colors.shirt);draw(model(x,y+1.67+bend,z,.28,.3,.28,r),colors.skin,S);draw(model(x,y+1.82+bend,z,.3,.09,.3,r),colors.dark);for(let s of [-1,1]){const hipX=x+Math.sin(r)*s*.17,hipZ=z+Math.cos(r)*s*.17;const kneeSwing=player.board?sn*s*.22:sn*s*.5;const kneeY=y+.56+(air?.12:0);draw(model(hipX+s*.02,y+.77+bend*.3,z+Math.cos(r)*s*.08,.2,.3,.22,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.25,kneeY,z+Math.cos(r)*kneeSwing*.25,.17,.42,.18,r),colors.pants);draw(model(hipX+Math.sin(r)*kneeSwing*.5,y+.22,z+Math.cos(r)*kneeSwing*.5,.3,.14,.2,r),colors.shoe);const armSwing=-sn*s*.32+(air?s*.12:0),shoulderY=y+1.27+bend*.4;draw(model(x+Math.sin(r)*s*.28,shoulderY,z+Math.cos(r)*s*.28,.14,.28,.15,r),colors.shirt);draw(model(x+Math.sin(r)*(s*.48+armSwing*.35),y+.98+bend*.2,z+Math.cos(r)*(s*.48+armSwing*.35),.13,.34,.14,r),colors.skin);draw(model(x+Math.sin(r)*(s*.58+armSwing*.6),y+.78+bend*.2,z+Math.cos(r)*(s*.58+armSwing*.6),.12,.13,.12,r),colors.skin,S)}}
 function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot,board.tilt);drawSkater()}
 function resize(){let d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
