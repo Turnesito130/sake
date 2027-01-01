@@ -2,11 +2,31 @@
 const canvas=document.getElementById("game"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
 if(!gl){document.getElementById("toast").textContent="Este navegador no permite WebGL.";document.getElementById("toast").style.opacity=1;return;}
 const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying vec3 normal;varying vec3 worldPos;void main(){vec4 w=model*vec4(p,1.);worldPos=w.xyz;vec3 bx=normalize(model[0].xyz);vec3 by=normalize(model[1].xyz);vec3 bz=normalize(model[2].xyz);normal=mat3(bx,by,bz)*n;gl_Position=mvp*vec4(p,1.);}`;
-const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;uniform vec3 cameraPos;varying vec3 normal;varying vec3 worldPos;void main(){vec3 N=normalize(normal);vec3 L=normalize(lightDir);vec3 V=normalize(cameraPos-worldPos);vec3 H=normalize(L+V);float ndl=max(dot(N,L),0.);float hemi=.30+.42*max(N.y,0.);float diffuse=ndl*.72;float spec=pow(max(dot(N,H),0.),28.)*.18;float rim=pow(1.-max(dot(N,V),0.),3.)*.10;vec3 col=tint*(hemi+diffuse)+vec3(spec+rim);
-float grain=fract(sin(dot(floor(worldPos.xz*7.0),vec2(127.1,311.7)))*43758.5453);
-float broad=0.5+0.5*sin(worldPos.x*0.19+sin(worldPos.z*0.13));
-float surface=0.965+grain*0.045+broad*0.018;
-col*=surface;col=pow(max(col,vec3(0.)),vec3(.92));float fog=smoothstep(48.,118.,length(worldPos.xz));col=mix(col,vec3(.52,.66,.68),fog*.82);gl_FragColor=vec4(col,1.);}`;
+const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;uniform vec3 cameraPos;varying vec3 normal;varying vec3 worldPos;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+void main(){
+ vec3 N=normalize(normal),L=normalize(lightDir),V=normalize(cameraPos-worldPos),H=normalize(L+V);
+ float ndl=max(dot(N,L),0.0),hemi=.27+.43*max(N.y,0.0);
+ float road=1.0-step(.075,distance(tint,vec3(.15,.19,.20)));
+ float concrete=1.0-step(.09,distance(tint,vec3(.47,.53,.52)));
+ float glass=1.0-step(.09,distance(tint,vec3(.20,.37,.42)));
+ float asphaltNoise=noise(worldPos.xz*3.8)*.10+noise(worldPos.xz*17.0)*.035;
+ float stoneNoise=noise(worldPos.xz*5.5)*.045+noise(worldPos.xz*22.0)*.018;
+ float grain=mix(.985+asphaltNoise,mix(.98+stoneNoise,.99+noise(worldPos.xz*2.0)*.025,concrete),1.0-road);
+ float roughness=mix(.22,.82,road+concrete*.55);
+ float spec=pow(max(dot(N,H),0.0),mix(72.0,12.0,roughness))*(.035+glass*.42);
+ float fresnel=pow(1.0-max(dot(N,V),0.0),4.0)*glass*.22;
+ vec3 col=tint*(hemi+ndl*.78)*grain+vec3(spec+fresnel);
+ float edge=pow(1.0-max(dot(N,V),0.0),3.0)*.055;
+ col+=vec3(edge);
+ // Contraste tonal suave para evitar que las superficies se laven.
+ col=col/(vec3(1.0)+col*.18);
+ col=pow(max(col,vec3(0.0)),vec3(.94));
+ float fog=smoothstep(52.0,126.0,length(worldPos.xz));
+ col=mix(col,vec3(.52,.66,.68),fog*.78);
+ gl_FragColor=vec4(col,1.0);
+}`;
 function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
 const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
 const loc={p:gl.getAttribLocation(prog,"p"),n:gl.getAttribLocation(prog,"n"),mvp:gl.getUniformLocation(prog,"mvp"),model:gl.getUniformLocation(prog,"model"),tint:gl.getUniformLocation(prog,"tint"),light:gl.getUniformLocation(prog,"lightDir"),camera:gl.getUniformLocation(prog,"cameraPos")};
