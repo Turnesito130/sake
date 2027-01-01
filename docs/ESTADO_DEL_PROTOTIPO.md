@@ -72,5 +72,18 @@
 
 ## Siguiente tarea técnica
 Siguiente: sustituir el skater procedural por un modelo humanoide articulado de mayor fidelidad, crear animaciones de push/ollie/aterrizaje y construir geometría de skatepark más detallada, manteniendo un presupuesto de rendimiento para Chromebook.
-\n\n## Hito 0.4 — acabado de superficies y calidad configurable\n- El fragment shader añade una variación procedural muy sutil por posición del mundo para romper el aspecto totalmente plano de las superficies, sin imágenes ni recursos externos. No equivale todavía a texturas PBR ni mapas normales.\n- Se añade selector de calidad gráfica: Rendimiento, Equilibrado y Alto. Ajusta la resolución interna del canvas para priorizar fluidez o nitidez; no cambia el nivel de detalle geométrico.\n- Equilibrado es el valor inicial, pensado como compromiso para equipos modestos. Alto puede reducir FPS en Chromebook; Rendimiento reduce carga de píxeles.\n- Pendiente: medir FPS reales y validar el resultado visual en Chromebook.\n
+
+
+## Hito 0.4 — acabado de superficies y calidad configurable
+- El fragment shader añade una variación procedural muy sutil por posición del mundo para romper el aspecto totalmente plano de las superficies, sin imágenes ni recursos externos. No equivale todavía a texturas PBR ni mapas normales.
+- Se añade selector de calidad gráfica: Rendimiento, Equilibrado y Alto. Ajusta la resolución interna del canvas para priorizar fluidez o nitidez; no cambia el nivel de detalle geométrico.
+- Equilibrado es el valor inicial, pensado como compromiso para equipos modestos. Alto puede reducir FPS en Chromebook; Rendimiento reduce carga de píxeles.
+- Pendiente: medir FPS reales y validar el resultado visual en Chromebook.\n
 - Se sustituyeron las copas cúbicas de los árboles por volúmenes elipsoidales superpuestos y se añadieron sombras de contacto aproximadas bajo el skater y la tabla para mejorar la lectura visual. Son recursos geométricos estilizados, no sombras dinámicas del motor.
+
+
+## Hito 0.5 — quarter-pipe curvo
+- Se añadió una malla WebGL procedural de 36 segmentos para una transición curva de quarter-pipe, con laterales, coping metálico y marcas de superficie.
+- La nueva transición se incorporó a la consulta de altura del suelo y a una aceleración tangencial aproximada para poder patinar sobre ella.
+- Es una mejora geométrica real, pero aún no incluye colisiones completas con los bordes, detección avanzada de aterrizajes ni animaciones específicas de coping.
+- Validación automática del commit: sintaxis JavaScript y comprobación de entrada offline local correctas. No se ha ejecutado una prueba visual en navegador ni en Chromebook físico.
