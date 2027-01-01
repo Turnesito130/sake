@@ -73,7 +73,7 @@ if(player.board){let accel=keys.ShiftLeft||keys.ShiftRight?13:8;player.vx+=Math.
 resolveSolids();
 
 player.y+=player.vy*dt;player.vy-=17*dt;if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=0){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=0;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
-if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);if(player.trickT===0&&player.pendingTrick){player.pendingTrick=0;player.combo=0;toast("TRUCO FALLIDO")}
+if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);
 if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);const progress=player.trickT>0?1-player.trickT/.62:0;board.rot=player.rot+(player.trick===2?progress*Math.PI*2:0);board.tilt=player.trick===1?Math.sin(progress*Math.PI*2)*.9:player.trick===3?Math.sin(progress*Math.PI*2)*-.9:0}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
 if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
