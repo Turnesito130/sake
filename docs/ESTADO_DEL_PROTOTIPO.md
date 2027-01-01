@@ -23,8 +23,8 @@
 - [ ] Verificar apertura offline mediante doble clic en `index.html`.
 - [ ] Revisar errores de consola y estabilidad durante 10 minutos.
 - [ ] Medir FPS en calidad baja y ajustar geometría si hace falta.
-- [ ] Añadir colisiones reales entre tabla/personaje y obstáculos; ahora el movimiento es una primera aproximación y puede atravesar parte del escenario.
-- [ ] Mejorar la detección de aterrizajes y que los trucos dependan de entradas/rotaciones reales.
+- [x] Añadida una primera resolución de colisiones horizontales contra dos módulos de ledge y los postes de las barandillas del skatepark. Es una aproximación por volúmenes, no una física completa de obstáculos.\n- [ ] Ampliar colisiones a rampas, bordillos, edificios y geometría irregular; implementar interacción real tabla/obstáculo.
+- [ ] Mejorar la detección de aterrizajes y que los trucos dependan de entradas/rotaciones reales.\n- [x] Añadida recuperación automática si el jugador cae fuera del escenario (caída por debajo del límite vertical).
 - [ ] Añadir animaciones de impulso, salto, trucos, caída y recogida.
 - [ ] Añadir menú de pausa funcional, ajustes gráficos y controles configurables.
 
