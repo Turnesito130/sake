@@ -1,0 +1,26 @@
+name: Validate SAKE prototype
+
+on:
+  push:
+    branches:
+      - chatgpt-physics
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  javascript:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        run: node --check game.js
+      - name: Verify offline entry point references local script
+        run: |
+          grep -q '<script src="game.js"></script>' index.html
+          ! grep -Eq 'https?://|cdn\.' index.html game.js
