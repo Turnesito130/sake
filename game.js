@@ -1,0 +1,61 @@
+(()=>{"use strict";
+const canvas=document.getElementById("game"),gl=canvas.getContext("webgl",{antialias:true,alpha:false});
+if(!gl){document.getElementById("toast").textContent="Este navegador no permite WebGL.";document.getElementById("toast").style.opacity=1;return;}
+const vs=`attribute vec3 p;attribute vec3 n;uniform mat4 mvp;uniform mat4 model;varying vec3 normal;varying vec3 worldPos;void main(){vec4 w=model*vec4(p,1.);worldPos=w.xyz;normal=mat3(model)*n;gl_Position=mvp*vec4(p,1.);}`;
+const fs=`precision mediump float;uniform vec3 tint;uniform vec3 lightDir;varying vec3 normal;varying vec3 worldPos;void main(){float l=max(dot(normalize(normal),normalize(lightDir)),0.);float hemi=.32+.68*l;float fog=smoothstep(42.,105.,length(worldPos.xz));vec3 col=tint*hemi;col=mix(col,vec3(.48,.62,.62),fog*.75);gl_FragColor=vec4(col,1.);}`;
+function shader(type,src){let s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vs));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fs));gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));gl.useProgram(prog);
+const loc={p:gl.getAttribLocation(prog,"p"),n:gl.getAttribLocation(prog,"n"),mvp:gl.getUniformLocation(prog,"mvp"),model:gl.getUniformLocation(prog,"model"),tint:gl.getUniformLocation(prog,"tint"),light:gl.getUniformLocation(prog,"lightDir")};
+function mesh(data){let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);return {b,count:data.length/6}}
+function cube(){let faces=[[[0,0,1],[-.5,-.5,.5],[.5,-.5,.5],[.5,.5,.5],[-.5,.5,.5]],[[0,0,-1],[.5,-.5,-.5],[-.5,-.5,-.5],[-.5,.5,-.5],[.5,.5,-.5]],[[1,0,0],[.5,-.5,.5],[.5,-.5,-.5],[.5,.5,-.5],[.5,.5,.5]],[[-1,0,0],[-.5,-.5,-.5],[-.5,-.5,.5],[-.5,.5,.5],[-.5,.5,-.5]],[[0,1,0],[-.5,.5,.5],[.5,.5,.5],[.5,.5,-.5],[-.5,.5,-.5]],[[0,-1,0],[-.5,-.5,-.5],[.5,-.5,-.5],[.5,-.5,.5],[-.5,-.5,.5]]];let a=[];for(let f of faces){let v=[f[1],f[2],f[3],f[1],f[3],f[4]];for(let q of v)a.push(...q,...f[0]);}return mesh(a)}
+function sphere(){let a=[],lat=10,lon=14;for(let y=0;y<lat;y++){let t1=y*Math.PI/lat,t2=(y+1)*Math.PI/lat;for(let x=0;x<lon;x++){let p1=x*2*Math.PI/lon,p2=(x+1)*2*Math.PI/lon;let v=[[Math.sin(t1)*Math.cos(p1),Math.cos(t1),Math.sin(t1)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p1),Math.cos(t2),Math.sin(t2)*Math.sin(p1)],[Math.sin(t2)*Math.cos(p2),Math.cos(t2),Math.sin(t2)*Math.sin(p2)],[Math.sin(t1)*Math.cos(p2),Math.cos(t1),Math.sin(t1)*Math.sin(p2)]];for(let q of [v[0],v[1],v[2],v[0],v[2],v[3]])a.push(...q,...q)}}return mesh(a)}
+const C=cube(),S=sphere();
+function matMul(a,b){let o=new Float32Array(16);for(let r=0;r<4;r++)for(let c=0;c<4;c++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o}
+function model(x,y,z,sx,sy,sz,ry=0,rx=0){let c=Math.cos(ry),s=Math.sin(ry),cr=Math.cos(rx),sr=Math.sin(rx);return new Float32Array([c*sx,0,-s*sx,0,s*sr*sy,cr*sy,c*sr*sy,0,s*cr*sz,-sr*sz,c*cr*sz,0,x,y,z,1])}
+function perspective(f,a,n,f2){let t=1/Math.tan(f/2);return new Float32Array([t/a,0,0,0,0,t,0,0,0,0,(f2+n)/(n-f2),-1,0,0,2*f2*n/(n-f2),0])}
+function look(eye,at){let z=norm(sub(eye,at)),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1])}
+const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]),mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>mul(a,1/(Math.hypot(...a)||1));
+function draw(m,color,kind=C){gl.bindBuffer(gl.ARRAY_BUFFER,kind.b);gl.enableVertexAttribArray(loc.p);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.enableVertexAttribArray(loc.n);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);let vp=matMul(proj,view);gl.uniformMatrix4fv(loc.model,false,m);gl.uniformMatrix4fv(loc.mvp,false,matMul(vp,m));gl.uniform3fv(loc.tint,color);gl.drawArrays(gl.TRIANGLES,0,kind.count)}
+let proj,view,keys={},mouseDown=false,lastX=0,yaw=0,pitch=.2,paused=false,started=false;
+const player={x:0,z:8,y:0,vx:0,vz:0,vy:0,rot:0,onGround:true,board:true,score:0,combo:0,trick:0,trickT:0};
+const board={x:0,z:8,y:.18,rot:0,vx:0,vz:0};
+const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark:[.09,.13,.15],lime:[.68,.92,.35],blue:[.16,.43,.54],brick:[.38,.29,.25],glass:[.2,.37,.42],skin:[.77,.57,.4],shirt:[.78,.87,.82],pants:[.13,.19,.23],wheel:[.035,.04,.04]};
+const objects=[];
+function box(x,y,z,sx,sy,sz,col,ry=0,rx=0){objects.push({m:model(x,y,z,sx,sy,sz,ry,rx),c:col})}
+box(0,-.25,0,130,.5,130,colors.ground);box(0,-.03,0,12,.08,120,colors.road);
+for(let i=-5;i<=5;i++){box(-6,.015,i*10,.12,.02,3,[.75,.78,.67]);box(6,.015,i*10,.12,.02,3,[.75,.78,.67])}
+for(let i=0;i<18;i++){let x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13);box(x,h/2,z,8,h,9,i%3===0?colors.glass:i%3===1?colors.brick:colors.blue,(i%2)*.08);box(x,h+.12,z,8.2,.25,9,[.11,.16,.18])}
+for(let x of [-18,18])for(let z of [-14,0,14]){box(x,1.6,z,8,3.2,8,colors.concrete);box(x,3.3,z,8.2,.2,8.2,colors.dark)}
+// Skatepark obstacles: banks, quarter pipes, ledges and rails
+box(-7,.65,1,7,1.3,2,colors.concrete,0,-.24);box(8,.55,-4,6,1.1,2,colors.concrete,0,.2);
+box(0,.35,-9,5,.7,1.2,colors.concrete);box(0,.75,-9,5.1,.12,1.3,colors.lime);
+box(-3,.5,7,4,1,1.2,colors.concrete);box(-3,1.04,7,4.1,.08,1.3,colors.lime);
+for(let x of [-8,8]){box(x,.65,-1,.16,1.3,.16,colors.dark);box(x,.65,2,.16,1.3,.16,colors.dark);box(x,.65,.5,.16,.16,3.2,colors.dark)}
+for(let i=0;i<24;i++){let x=-34+(i%8)*10,z=30+Math.floor(i/8)*10;box(x,1.5,z,6,3,6,colors.brick);box(x,3.1,z,6.3,.2,6.3,colors.dark)}
+function drawBoard(x,y,z,rot){draw(model(x,y,z,.95,.12,.3,rot),[.16,.19,.2]);for(let s of [-1,1])for(let t of [-1,1])draw(model(x+Math.sin(rot)*s*.31+Math.cos(rot)*t*.25,y-.14,z+Math.cos(rot)*s*.31-Math.sin(rot)*t*.25,.13,.13,.13,rot),colors.wheel,S)}
+function drawSkater(){let x=player.x,y=player.y,z=player.z,r=player.rot;draw(model(x,y+.92,z,.43,.82,.28,r),colors.shirt);draw(model(x,y+1.55,z,.31,.31,.31,r),colors.skin,S);for(let s of [-1,1]){draw(model(x+Math.sin(r)*s*.18,y+.35,z+Math.cos(r)*s*.18,.18,.65,.2,r),colors.pants);draw(model(x+Math.sin(r)*s*.42,y+.08,z+Math.cos(r)*s*.42,.32,.13,.2,r),colors.dark);draw(model(x+Math.sin(r)*s*.38,y+1.03,z+Math.cos(r)*s*.38,.15,.55,.16,r),colors.skin)}}
+function world(){for(let o of objects)draw(o.m,o.c);drawBoard(board.x,board.y,board.z,board.rot);drawSkater()}
+function resize(){let d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.floor(innerWidth*d);canvas.height=Math.floor(innerHeight*d);gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
+function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
+function trick(n){if(!player.board||!player.onGround&&player.trickT>0)return;player.trick=n;player.trickT=.65;player.combo+=1;let pts= n===1?120:n===2?100:140;player.score+=pts*player.combo;toast((n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")+"  +"+pts*player.combo)}
+function update(dt){if(paused||!started)return;let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=Math.hypot(player.vx,player.vz),boost=keys.ShiftLeft||keys.ShiftRight?1.55:1;
+if(player.board){let accel=keys.ShiftLeft||keys.ShiftRight?13:8;player.vx+=Math.sin(player.rot)*forward*accel*dt;player.vz+=Math.cos(player.rot)*forward*accel*dt;player.rot+=side*dt*(1.9+Math.min(speed,8)*.1);let drag=Math.pow(.985,dt*60);player.vx*=drag;player.vz*=drag;let max=13*boost;if(speed>max){player.vx*=max/speed;player.vz*=max/speed}player.x+=player.vx*dt;player.z+=player.vz*dt;
+}else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
+if(keys.Space&&player.onGround&&player.board){player.vy=6.7;player.onGround=false;keys.Space=false;player.combo=Math.max(1,player.combo)}
+player.y+=player.vy*dt;player.vy-=17*dt;if(player.y<=0){if(!player.onGround&&player.trickT>0)toast("ATERRIZAJE · COMBO");player.y=0;player.vy=0;player.onGround=true;player.combo=0}
+if(player.trickT>0){player.trickT-=dt;if(player.trickT<=0)player.trick=0}
+if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);board.rot=player.rot+(player.trickT>0?player.trickT*4:0)}
+else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
+if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
+let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent="TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
+}
+function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);let target=[player.x,player.y+1,player.z],dist=player.board?7:8;let eye=[player.x-Math.sin(yaw)*dist,player.y+3.8+pitch*4,player.z-Math.cos(yaw)*dist];view=look(eye,target);world()}
+let last=0;function frame(t){let dt=Math.min((t-last)/1000||0,.033);last=t;update(dt);render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
+if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;toast("Tabla recuperada")}
+if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=1;toast("OLLIE")}
+if(e.code==="Digit1")trick(1);if(e.code==="Digit2")trick(2);if(e.code==="Digit3")trick(3);if(e.code==="Escape"){paused=!paused;toast(paused?"PAUSA":"CONTINUAR")}});addEventListener("keyup",e=>keys[e.code]=false);
+canvas.addEventListener("mousedown",e=>{mouseDown=true;lastX=e.clientX});addEventListener("mouseup",()=>mouseDown=false);addEventListener("mousemove",e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.001))}});
+document.getElementById("play").onclick=()=>{started=true;document.getElementById("start").style.display="none";canvas.requestPointerLock?.()};
+document.addEventListener("pointerlockchange",()=>{if(document.pointerLockElement===canvas){canvas.onmousemove=e=>{yaw-=e.movementX*.003;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.002))}}});
+})();
