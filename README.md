@@ -1,25 +1,40 @@
 # SAKE — Skate Open World
 
-SAKE es un proyecto de videojuego 3D de skate de mundo abierto. La meta es crear una experiencia de skate libre: explorar una ciudad, hacer trucos, bajarse de la tabla, caminar, recuperar/invocar el skate y jugar con amigos.
+SAKE es un videojuego 3D de skate en mundo abierto, centrado en explorar, patinar, hacer trucos y moverse libremente por la ciudad.
 
-## Requisitos principales
-- Jugable en Chromebook desde Chrome/Chromium.
-- Descarga en ZIP, descomprimir y ejecutar.
-- Modo individual offline.
-- Mundo 3D con cámara en tercera persona, skateparks y ciudad explorable.
-- Trucos, combos, puntuación y físicas.
-- Poder dejar la tabla, caminar sin ella y recuperarla/invocarla.
-- Multijugador primero en la misma Wi-Fi y, más adelante, desde redes diferentes.
+## Probar el prototipo
 
-## Estado actual
-**Fase de especificación.** Este repositorio contiene el documento maestro de diseño y desarrollo. Las funciones descritas son objetivos, no características ya implementadas.
+1. Abre **[index.html](index.html)** en Chrome/Chromium.
+2. Pulsa **ENTRAR AL MUNDO**.
+3. Usa WASD para moverte y el ratón para orientar la cámara.
 
-## Documento maestro
-Lee **[docs/INSTRUCCIONES_DEL_JUEGO.md](docs/INSTRUCCIONES_DEL_JUEGO.md)** antes de programar. Contiene los requisitos, controles propuestos, arquitectura, fases, pruebas y reglas para cualquier colaborador o IA (incluido Grok).
+También puedes descargar el repositorio completo desde **[Code → Download ZIP](https://github.com/Turnesito130/sake/archive/refs/heads/main.zip)**, descomprimirlo y abrir `index.html`.
 
-## Principios
-1. Primero un prototipo 3D individual realmente jugable.
-2. Compatibilidad con Chromebook y funcionamiento offline como prioridad.
-3. Física y trucos interactivos, no solo animaciones decorativas.
-4. Multijugador real probado; no anunciar funciones que aún no existen.
-5. Mantener el proyecto modular y documentado.
+## Controles actuales
+
+- **WASD:** acelerar y girar / caminar si estás a pie.
+- **Ratón:** orientar la cámara.
+- **Espacio:** ollie (salto).
+- **Shift:** impulso.
+- **E:** bajarte de la tabla; si estás cerca, volver a subir.
+- **R:** recuperar/invocar la tabla cuando estás a pie.
+- **1 / 2 / 3:** kickflip, pop shove-it y heelflip (prototipo).
+- **Esc:** pausa.
+
+## Estado real del proyecto
+
+<badge>Prototipo inicial</badge> Ya existe una escena WebGL 3D generada por código, con entorno urbano sencillo, obstáculos de skatepark, cámara en tercera persona, movimiento básico, salto, trucos iniciales con puntuación y ciclo de bajarse/recoger/invocar la tabla.
+
+Todavía **no** es un mundo abierto terminado. Las físicas de trucos, colisiones complejas, animaciones, guardado, audio y multijugador están pendientes. La apertura directa desde archivo y el rendimiento deben probarse en los Chromebook objetivo.
+
+Consulta **[docs/INSTRUCCIONES_DEL_JUEGO.md](docs/INSTRUCCIONES_DEL_JUEGO.md)** y **[docs/ESTADO_DEL_PROTOTIPO.md](docs/ESTADO_DEL_PROTOTIPO.md)** antes de continuar.
+
+## Prioridades
+
+1. Probar y estabilizar el prototipo en Chromebook.
+2. Mejorar físicas, colisiones y trucos reales.
+3. Pulir personaje, tabla, cámara y parque.
+4. Ampliar el mundo.
+5. Implementar LAN y, después, multijugador por Internet.
+
+El modo individual offline es prioritario. No se anunciará ninguna función como terminada sin probarla.
