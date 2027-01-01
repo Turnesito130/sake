@@ -44,18 +44,11 @@ const solids=[
 ];
 // Altura aproximada de la superficie superior de las dos rampas inclinadas.
 // La pendiente coincide con la rotación X usada al dibujar cada banco.
+const rideableRamps=[{x:-7,z:1,hx:3.5,hz:1,center:1.3,rx:-.24},{x:8,z:-4,hx:3,hz:1,center:1.1,rx:.2}];
+function rampAt(){return rideableRamps.find(r=>Math.abs(player.x-r.x)<=r.hx&&Math.abs(player.z-r.z)<=r.hz)||null}
 function groundHeight(){
  let h=0;
- const ramps=[
-  {x:-7,z:1,hx:3.5,hz:1,center:1.3,rx:-.24},
-  {x:8,z:-4,hx:3,hz:1,center:1.1,rx:.2}
- ];
- for(const r of ramps){
-  if(Math.abs(player.x-r.x)<=r.hx && Math.abs(player.z-r.z)<=r.hz){
-   const surface=r.center-Math.tan(r.rx)*(player.z-r.z);
-   h=Math.max(h,surface);
-  }
- }
+ const r=rampAt();if(r){const surface=r.center-Math.tan(r.rx)*(player.z-r.z);h=Math.max(h,surface)}
  return h;
 }
 const grindRails=[{x:-8,z1:-1,z2:2},{x:8,z1:-1,z2:2}];
@@ -95,7 +88,7 @@ function resize(){let d=Math.min(devicePixelRatio||1,1.5);canvas.width=Math.floo
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
 function trick(n){if(!player.board||player.onGround||player.trickT>0)return;player.trick=n;player.trickT=.62;player.combo=Math.max(1,player.combo);player.pendingTrick=n;toast(n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")}
 function update(dt){if(paused||!started)return;let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=Math.hypot(player.vx,player.vz),boost=keys.ShiftLeft||keys.ShiftRight?1.55:1;
-if(player.grind){player.vx=0}else if(player.board){const accelerating=keys.ShiftLeft||keys.ShiftRight;const accel=accelerating?13:8;if(forward>0){player.vx+=Math.sin(player.rot)*accel*dt;player.vz+=Math.cos(player.rot)*accel*dt}else if(forward<0){if(speed>.65){const brake=Math.max(0,1-15*dt);player.vx*=brake;player.vz*=brake}else{player.vx-=Math.sin(player.rot)*5*dt;player.vz-=Math.cos(player.rot)*5*dt}}player.rot+=side*dt*(1.15+Math.min(speed,10)*.16);let drag=Math.pow(.992,dt*60);player.vx*=drag;player.vz*=drag;let max=accelerating?18:13;let current=Math.hypot(player.vx,player.vz);if(current>max){player.vx*=max/current;player.vz*=max/current}player.x+=player.vx*dt;player.z+=player.vz*dt;
+if(player.grind){player.vx=0}else if(player.board){const accelerating=keys.ShiftLeft||keys.ShiftRight;const accel=accelerating?13:8;if(forward>0){player.vx+=Math.sin(player.rot)*accel*dt;player.vz+=Math.cos(player.rot)*accel*dt}else if(forward<0){if(speed>.65){const brake=Math.max(0,1-15*dt);player.vx*=brake;player.vz*=brake}else{player.vx-=Math.sin(player.rot)*5*dt;player.vz-=Math.cos(player.rot)*5*dt}}player.rot+=side*dt*(1.15+Math.min(speed,10)*.16);const ramp=rampAt();if(player.onGround&&ramp)player.vz+=17*Math.sin(ramp.rx)*dt;let drag=Math.pow(.992,dt*60);player.vx*=drag;player.vz*=drag;let max=accelerating?18:13;let current=Math.hypot(player.vx,player.vz);if(current>max){player.vx*=max/current;player.vz*=max/current}player.x+=player.vx*dt;player.z+=player.vz*dt;
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
 resolveSolids();
 
