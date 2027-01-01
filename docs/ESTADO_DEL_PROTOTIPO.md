@@ -107,3 +107,10 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Se incorporaron elementos de escala urbana: paso de peatones, señales, jardineras, vegetación, marquesina de autobús, bancos y bolardos.
 - Todo se genera con geometría local WebGL y no añade recursos externos.
 - El archivo `game.js` pasa el análisis sintáctico JavaScript. Sigue pendiente ejecutar el juego en navegador para revisar solapamientos, composición visual y rendimiento; todavía no hay mediciones en Chromebook.
+
+
+## Hito 0.9 — materiales procedurales del shader
+- Se sustituyó el grano uniforme por variación procedural diferenciada para asfalto y hormigón, usando ruido en varias escalas.
+- Se ajustó la respuesta especular para que el cristal tenga reflejo más marcado y las superficies rugosas reflejen menos.
+- Se añadió un contraste tonal suave y se mantuvo la niebla de distancia.
+- El JavaScript pasa el análisis sintáctico. La compilación GLSL y el aspecto final requieren validación en navegador WebGL; no se ha medido todavía en Chromebook físico.
