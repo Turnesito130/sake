@@ -2,6 +2,12 @@
 
 Última actualización: 2027-01-01.
 
+## Ajustes de estabilidad y sensación
+- Se cambió la simulación a un paso fijo de 1/120 s con acumulador y límite de tiempo acumulado.
+- Se suavizó el seguimiento de cámara para evitar que la cámara copie cada movimiento de forma instantánea.
+- Se normalizaron las bases de rotación del modelo para que la iluminación no deforme la dirección de las normales en objetos escalados.
+- Se añadió aceleración gravitatoria tangencial aproximada en las dos rampas de prueba. No sustituye una física completa de superficies.
+
 ## Hito 0.2 — primeras interacciones de equilibrio
 - Se añadieron manuals con C y corrección de equilibrio con A/D; los puntos se conceden al terminar la maniobra.
 - Se añadió un primer grind 50-50 en los dos rails del skatepark: saltar cerca del rail y pulsar G; A/D corrige el equilibrio y Space permite salir.
@@ -20,7 +26,7 @@
 - [x] Bajarse de la tabla, caminar, recogerla cerca e invocarla con R.
 - [x] Trucos iniciales 1/2/3 con animación sencilla y puntuación al aterrizar.
 - [x] Colisiones horizontales aproximadas contra algunos ledges y postes.
-- [x] Las dos rampas inclinadas principales tienen una primera superficie de rodadura: el jugador puede permanecer sobre ellas y aterrizar en su altura inclinada.
+- [x] Las dos rampas inclinadas principales tienen una primera superficie de rodadura y aceleración gravitatoria inicial a lo largo de la pendiente.
 - [x] Indicadores de velocidad, puntos y estado de la tabla.
 
 ## Pendiente de implementación
@@ -30,6 +36,8 @@
 - [x] Primer grind 50-50 en los dos rails de prueba: entrada con G mientras se está en el aire, equilibrio lateral y salida/caída; es una implementación inicial limitada a esos rails.
 - [ ] Ampliar grinds/slides a más obstáculos, añadir detección automática y animaciones específicas.
 - [ ] Aterrizajes con orientación, equilibrio y penalización por caer mal.
+- [x] Simulación física con paso fijo de 120 Hz para reducir variaciones por tasa de refresco.
+- [x] Cámara de seguimiento suavizada y normales de iluminación corregidas para objetos escalados.
 - [ ] Animaciones de cuerpo y movimientos de piernas/brazos.
 - [ ] Menú de pausa real, ajustes gráficos y controles configurables.
 - [ ] Sonido, guardado y multijugador LAN; más adelante, multijugador por Internet.
