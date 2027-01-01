@@ -284,28 +284,87 @@ function world(){
 function resize(){let d=Math.min(devicePixelRatio||1,1.5)*renderScale;canvas.width=Math.max(1,Math.floor(innerWidth*d));canvas.height=Math.max(1,Math.floor(innerHeight*d));gl.viewport(0,0,canvas.width,canvas.height);proj=perspective(1.05,canvas.width/canvas.height,.1,180)}addEventListener("resize",resize);resize();
 const qualitySelect=document.getElementById("quality");if(qualitySelect){qualitySelect.addEventListener("change",()=>setQuality(qualitySelect.value));setQuality(qualitySelect.value);}
 function toast(t){let el=document.getElementById("toast");el.textContent=t;el.style.opacity=1;clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.style.opacity=0,1300)}
-function trick(n){if(!player.board||player.onGround||player.trickT>0)return;player.trick=n;player.trickT=.62;player.combo=Math.max(1,player.combo);player.pendingTrick=n;toast(n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")}
+
+// Motor de audio procedural: no necesita archivos ni conexión a Internet.
+const audioState={ctx:null,master:null,ambience:null,wind:null,roll:null,rollGain:null,rollFilter:null,enabled:true,lastBird:0,lastSpeed:0,wasGrounded:true,wasGrinding:false};
+function audioInit(){
+ if(!audioState.enabled)return;
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ if(!audioState.ctx){
+  const c=audioState.ctx=new AC(),master=audioState.master=c.createGain();master.gain.value=.72;master.connect(c.destination);
+  const buffer=c.createBuffer(1,c.sampleRate*2,c.sampleRate),data=buffer.getChannelData(0);
+  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
+  audioState.noise=buffer;
+  const wind=c.createBufferSource();wind.buffer=buffer;wind.loop=true;
+  const windFilter=c.createBiquadFilter();windFilter.type="lowpass";windFilter.frequency.value=360;
+  const windGain=c.createGain();windGain.gain.value=0;
+  wind.connect(windFilter);windFilter.connect(windGain);windGain.connect(master);wind.start();
+  audioState.wind=windGain;
+  const roll=c.createBufferSource();roll.buffer=buffer;roll.loop=true;
+  const rollFilter=c.createBiquadFilter();rollFilter.type="lowpass";rollFilter.frequency.value=420;
+  const rollGain=c.createGain();rollGain.gain.value=0;
+  roll.connect(rollFilter);rollFilter.connect(rollGain);rollGain.connect(master);roll.start();
+  audioState.roll=roll;audioState.rollGain=rollGain;audioState.rollFilter=rollFilter;
+ }
+ if(audioState.ctx.state==="suspended")audioState.ctx.resume();
+}
+function sound(type){
+ if(!audioState.enabled)return;audioInit();const c=audioState.ctx;if(!c)return;
+ const now=c.currentTime, out=c.createGain();out.gain.setValueAtTime(.0001,now);out.gain.exponentialRampToValueAtTime(.22,now+.012);out.gain.exponentialRampToValueAtTime(.0001,now+.42);out.connect(audioState.master);
+ const osc=(freq,end,typeName="sine",vol=1)=>{const o=c.createOscillator(),g=c.createGain();o.type=typeName;o.frequency.setValueAtTime(freq,now);o.frequency.exponentialRampToValueAtTime(Math.max(30,end),now+.22);g.gain.value=vol;o.connect(g);g.connect(out);o.start(now);o.stop(now+.44)};
+ if(type==="push"){osc(115,65,"triangle",.8);osc(680,150,"sine",.16)}
+ else if(type==="pop"){osc(155,48,"triangle",1.4);osc(920,180,"sine",.28)}
+ else if(type==="land"){osc(92,42,"triangle",1.2);osc(210,90,"sine",.38)}
+ else if(type==="trick"){osc(720,320,"triangle",.48);osc(1080,620,"sine",.2)}
+ else if(type==="grind"){const src=c.createBufferSource();src.buffer=audioState.noise;const fl=c.createBiquadFilter();fl.type="bandpass";fl.frequency.value=1500;const g=c.createGain();g.gain.value=.32;src.connect(fl);fl.connect(g);g.connect(out);src.start(now);src.stop(now+.32)}
+ else if(type==="fall"){osc(120,35,"sawtooth",.8);osc(65,32,"triangle",.9)}
+ else if(type==="pickup"){osc(420,760,"sine",.45);osc(620,980,"sine",.25)}
+ else if(type==="pause"){osc(520,360,"sine",.3)}
+ else if(type==="manual"){osc(360,620,"triangle",.32)}
+ else if(type==="bird"){osc(1900,2600,"sine",.13);osc(2500,1800,"sine",.1)}
+ else if(type==="ui"){osc(560,740,"sine",.25)}
+}
+function soundTick(speed,grounded,grinding){
+ if(!audioState.enabled||!audioState.ctx)return;const c=audioState.ctx,t=c.currentTime;
+ const moving=grounded&&!grinding?Math.min(1,Math.max(0,(speed-1.1)/10)):0;
+ audioState.rollGain.gain.setTargetAtTime(moving*.20,t,.12);
+ audioState.rollFilter.frequency.setTargetAtTime(260+Math.min(speed,18)*105,t,.12);
+ audioState.wind.gain.setTargetAtTime(Math.min(.075,speed*.0035),t,.3);
+ if(grinding&&!audioState.wasGrinding)sound("grind");
+ if(!grounded&&audioState.wasGrounded)sound("pop");
+ if(grounded&&!audioState.wasGrounded)sound("land");
+ if(t>audioState.lastBird+11+Math.random()*10){sound("bird");audioState.lastBird=t}
+ audioState.wasGrounded=grounded;audioState.wasGrinding=grinding;audioState.lastSpeed=speed;
+}
+function toggleSound(){
+ audioState.enabled=!audioState.enabled;
+ const b=document.getElementById("soundToggle");if(b)b.textContent=audioState.enabled?"SONIDO: ON":"SONIDO: OFF";
+ if(audioState.enabled){audioInit();sound("ui")}else if(audioState.ctx){audioState.master.gain.setTargetAtTime(0,audioState.ctx.currentTime,.04)}
+ if(audioState.enabled&&audioState.master)audioState.master.gain.setTargetAtTime(.72,audioState.ctx.currentTime,.05);
+}
+const soundButton=document.getElementById("soundToggle");if(soundButton)soundButton.addEventListener("click",toggleSound);
+function trick(n){if(!player.board||player.onGround||player.trickT>0)return;sound("trick");player.trick=n;player.trickT=.62;player.combo=Math.max(1,player.combo);player.pendingTrick=n;toast(n===1?"KICKFLIP":n===2?"POP SHOVE-IT":"HEELFLIP")}
 function update(dt){if(paused||!started)return;let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0),side=(keys.KeyD?1:0)-(keys.KeyA?1:0);let speed=Math.hypot(player.vx,player.vz),boost=keys.ShiftLeft||keys.ShiftRight?1.55:1;
 if(player.grind){player.vx=0}else if(player.board){const accelerating=keys.ShiftLeft||keys.ShiftRight;const accel=accelerating?13:8;if(forward>0){player.vx+=Math.sin(player.rot)*accel*dt;player.vz+=Math.cos(player.rot)*accel*dt}else if(forward<0){if(speed>.65){const brake=Math.max(0,1-15*dt);player.vx*=brake;player.vz*=brake}else{player.vx-=Math.sin(player.rot)*5*dt;player.vz-=Math.cos(player.rot)*5*dt}}player.rot+=side*dt*(1.15+Math.min(speed,10)*.16);const ramp=rampAt();if(player.onGround&&ramp){if(ramp.curve){const delta=38-player.z,slope=delta/Math.max(.35,Math.sqrt(Math.max(.12,16-delta*delta)));player.vz+=Math.max(-12,Math.min(12,9.8*slope))*dt}else player.vz+=17*Math.sin(ramp.rx)*dt;}let drag=Math.pow(.992,dt*60);player.vx*=drag;player.vz*=drag;let max=accelerating?18:13;let current=Math.hypot(player.vx,player.vz);if(current>max){player.vx*=max/current;player.vz*=max/current}player.x+=player.vx*dt;player.z+=player.vz*dt;
 }else{player.x+=(Math.sin(player.rot)*forward+Math.cos(player.rot)*side)*4*dt;player.z+=(Math.cos(player.rot)*forward-Math.sin(player.rot)*side)*4*dt;player.vx=player.vz=0}
 resolveSolids();
 
-const floor=groundHeight();if(player.grind){player.grindTime+=dt;player.x=player.grind.x;player.y=.55;player.vy=0;player.onGround=false;player.z+=player.vz*dt;player.balance+=side*dt*1.05-player.balance*dt*.22;if(Math.abs(player.balance)>1.05){player.grind=null;player.board=false;board.x=player.x;board.z=player.z;player.vx=0;player.vz=0;toast("CAÍDA · pierde el equilibrio")}else if(player.z<player.grind.z1||player.z>player.grind.z2){const grindPoints=Math.min(300,Math.round(player.grindTime*90));player.score+=grindPoints;player.grind=null;player.grindTime=0;player.y=0;player.onGround=true;player.balance=0;toast("GRIND LIMPIO +"+grindPoints)}}else if(player.onGround){player.y=floor;player.vy=0}else{player.y+=player.vy*dt;player.vy-=17*dt}if(grindPressed){tryStartGrind();grindPressed=false}if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=floor){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=floor;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
+const floor=groundHeight();if(player.grind){player.grindTime+=dt;player.x=player.grind.x;player.y=.55;player.vy=0;player.onGround=false;player.z+=player.vz*dt;player.balance+=side*dt*1.05-player.balance*dt*.22;if(Math.abs(player.balance)>1.05){player.grind=null;player.board=false;board.x=player.x;board.z=player.z;player.vx=0;player.vz=0;sound("fall");toast("CAÍDA · pierde el equilibrio")}else if(player.z<player.grind.z1||player.z>player.grind.z2){const grindPoints=Math.min(300,Math.round(player.grindTime*90));player.score+=grindPoints;player.grind=null;player.grindTime=0;player.y=0;player.onGround=true;player.balance=0;sound("land");toast("GRIND LIMPIO +"+grindPoints)}}else if(player.onGround){player.y=floor;player.vy=0}else{player.y+=player.vy*dt;player.vy-=17*dt}if(grindPressed){tryStartGrind();grindPressed=false}if(player.y< -8){player.y=0;player.vy=0;player.x=0;player.z=8;player.vx=player.vz=0;player.onGround=true;player.pendingTrick=0;player.trick=0;player.trickT=0;player.combo=0;toast("Recolocado en el skatepark")}if(player.y<=floor){if(!player.onGround){if(player.pendingTrick){const pts=player.pendingTrick===1?120:player.pendingTrick===2?100:140;const earned=pts*Math.max(1,player.combo);player.score+=earned;toast("ATERRIZAJE LIMPIO  +"+earned);player.pendingTrick=0}else if(player.combo>0){toast("ATERRIZAJE · OLLIE")}}player.y=floor;player.vy=0;player.onGround=true;player.combo=0;player.trick=0;player.trickT=0;}
 if(player.trickT>0)player.trickT=Math.max(0,player.trickT-dt);
-if(!player.grind&&player.board&&player.onGround&&keys.KeyC&&Math.hypot(player.vx,player.vz)>2.2){player.manual=1;player.manualTime+=dt;player.balance+=side*dt*1.35-player.balance*dt*.18;if(Math.abs(player.balance)>1.0){player.manual=0;player.manualTime=0;player.board=false;board.x=player.x;board.z=player.z;player.vx=player.vz=0;player.balance=0;toast("CAÍDA · manual perdido")}}else if(player.manual){if(player.manualTime>.45){const earned=Math.min(250,Math.round(player.manualTime*45));player.score+=earned;toast("MANUAL LIMPIO +"+earned)}player.manual=0;player.manualTime=0;player.balance=0}
+if(!player.grind&&player.board&&player.onGround&&keys.KeyC&&Math.hypot(player.vx,player.vz)>2.2){player.manual=1;player.manualTime+=dt;player.balance+=side*dt*1.35-player.balance*dt*.18;if(Math.abs(player.balance)>1.0){player.manual=0;player.manualTime=0;player.board=false;board.x=player.x;board.z=player.z;player.vx=player.vz=0;player.balance=0;sound("fall");toast("CAÍDA · manual perdido")}}else if(player.manual){if(player.manualTime>.45){const earned=Math.min(250,Math.round(player.manualTime*45));player.score+=earned;sound("manual");toast("MANUAL LIMPIO +"+earned)}player.manual=0;player.manualTime=0;player.balance=0}
 if(player.board){board.x=player.x;board.z=player.z;board.y=.18+player.y+(player.trickT>0?.12:0);const progress=player.trickT>0?1-player.trickT/.62:0;board.rot=player.rot+(player.trick===2?progress*Math.PI*2:0);board.tilt=player.manual ? .18 : player.trick===1?Math.sin(progress*Math.PI*2)*.9:player.trick===3?Math.sin(progress*Math.PI*2)*-.9:0}
 else{board.x+=board.vx*dt;board.z+=board.vz*dt;board.vx*=.96;board.vz*=.96}
 if(player.x>62)player.x=62;if(player.x< -62)player.x=-62;if(player.z>60)player.z=60;if(player.z< -60)player.z=-60;
-let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent=player.grind?"GRIND · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":player.manual?"MANUAL · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":"TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
+soundTick(Math.hypot(player.vx,player.vz),player.onGround,!!player.grind);let el=document.getElementById("score");el.textContent=player.score.toLocaleString("es-ES");document.getElementById("speed").textContent="PUNTOS · "+Math.round(Math.hypot(player.vx,player.vz)*3.6)+" KM/H";document.getElementById("status").textContent=player.grind?"GRIND · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":player.manual?"MANUAL · EQUILIBRIO "+Math.round((1-Math.abs(player.balance))*100)+"%":"TABLA: "+(player.board?"MONTADO":"EN EL SUELO");
 }
 function render(){gl.clearColor(.42,.59,.63,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.uniform3f(loc.light,.42,.84,.34);gl.uniform3f(loc.lightColor,1.0,.94,.84);let target=[player.x,player.y+1,player.z],dist=player.board?7:8;let desired=[player.x-Math.sin(yaw)*dist,player.y+3.8+pitch*4,player.z-Math.cos(yaw)*dist];cameraPos=add(cameraPos,mul(sub(desired,cameraPos),.14));view=look(cameraPos,target);world()}
 let last=0,accumulator=0;const FIXED_STEP=1/120;function frame(t){let elapsed=Math.min((t-last)/1000||0,.05);last=t;accumulator=Math.min(accumulator+elapsed,.1);while(accumulator>=FIXED_STEP){update(FIXED_STEP);accumulator-=FIXED_STEP}render();requestAnimationFrame(frame)}requestAnimationFrame(frame);
-addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
-if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;toast("Tabla recuperada")}
-if(e.code==="Space"&&player.grind){player.grind=null;player.vy=4.8;player.onGround=false;toast("SALIDA DE GRIND")}else if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=0;player.pendingTrick=0;player.trick=0;player.trickT=0;toast("OLLIE")}
+addEventListener("keydown",e=>{if(["Space","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code))e.preventDefault();keys[e.code]=true;if(e.repeat)return;if(e.code==="KeyE"){if(player.board){player.board=false;board.x=player.x;board.z=player.z;board.vx=player.vx*.2;board.vz=player.vz*.2;player.vx=player.vz=0;sound("pickup");toast("Has dejado la tabla")}else if(Math.hypot(player.x-board.x,player.z-board.z)<2.5){player.board=true;player.vx=board.vx;player.vz=board.vz;sound("pickup");toast("¡A patinar!")}else toast("Acércate a tu tabla para recogerla")}
+if(e.code==="KeyR"&&!player.board){board.x=player.x;board.z=player.z;board.vx=board.vz=0;player.board=true;sound("pickup");toast("Tabla recuperada")}
+if(e.code==="Space"&&player.grind){player.grind=null;player.vy=4.8;player.onGround=false;sound("pop");toast("SALIDA DE GRIND")}else if(e.code==="Space"&&player.board&&player.onGround){player.vy=6.7;player.onGround=false;player.combo=0;player.pendingTrick=0;player.trick=0;player.trickT=0;sound("pop");toast("OLLIE")}
 if(e.code==="KeyG")grindPressed=true;
-if(e.code==="Digit1")trick(1);if(e.code==="Digit2")trick(2);if(e.code==="Digit3")trick(3);if(e.code==="Escape"){paused=!paused;toast(paused?"PAUSA":"CONTINUAR")}});addEventListener("keyup",e=>keys[e.code]=false);
+if(e.code==="Digit1")trick(1);if(e.code==="Digit2")trick(2);if(e.code==="Digit3")trick(3);if(e.code==="Escape"){paused=!paused;sound("pause");toast(paused?"PAUSA":"CONTINUAR")}});addEventListener("keyup",e=>keys[e.code]=false);
 canvas.addEventListener("mousedown",e=>{mouseDown=true;lastX=e.clientX});addEventListener("mouseup",()=>mouseDown=false);addEventListener("mousemove",e=>{if(mouseDown){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.001))}});
-document.getElementById("play").onclick=()=>{started=true;document.getElementById("start").style.display="none";canvas.requestPointerLock?.()};
+document.getElementById("play").onclick=()=>{audioInit();sound("ui");started=true;document.getElementById("start").style.display="none";canvas.requestPointerLock?.()};
 document.addEventListener("pointerlockchange",()=>{if(document.pointerLockElement===canvas){canvas.onmousemove=e=>{yaw-=e.movementX*.003;pitch=Math.max(-.1,Math.min(.8,pitch+e.movementY*.002))}}});
 })();
