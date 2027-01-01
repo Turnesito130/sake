@@ -121,3 +121,11 @@ Siguiente: sustituir el skater procedural por un modelo humanoide articulado de 
 - Se añadió un tono cálido de luz direccional y se cacheó la ubicación del uniform de color para evitar buscarla en cada fotograma.
 - Se añadieron sombras de contacto elípticas bajo el skater y la tabla para mejorar la sensación de apoyo sobre el suelo. Son aproximaciones visuales, no sombras dinámicas proyectadas por shadow mapping.
 - JavaScript pasa el análisis sintáctico. La validación CI comprueba sintaxis y entrada local/offline, pero no compila GLSL ni certifica el aspecto visual; falta probar en navegador y medir el rendimiento en Chromebook.
+
+
+## Hito 1.1 — sistema de sonido procedural offline
+- Se añadió un motor Web Audio API que sintetiza efectos en tiempo real; no descarga ni necesita archivos de audio, CDN o conexión.
+- Efectos: impulso inicial, rodadura según velocidad, pop de ollie/salida de grind, aterrizaje, trucos, fricción de grind, caída, recoger/dejar/invocar tabla, manual y pausa.
+- Ambiente: viento suave y pájaros ocasionales. Se añadió control SONIDO ON/OFF en el HUD.
+- El audio se inicializa tras interacción del usuario para respetar las restricciones de autoplay de los navegadores. La calidad sonora es una primera capa procedural, no grabaciones reales; faltan pruebas auditivas y de rendimiento en dispositivos físicos.
+- JavaScript pasa el análisis sintáctico; se mantiene todo local para uso offline.
