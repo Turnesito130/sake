@@ -30,6 +30,26 @@ const colors={ground:[.23,.31,.29],road:[.15,.19,.2],concrete:[.47,.53,.52],dark
 const objects=[];
 function box(x,y,z,sx,sy,sz,col,ry=0,rx=0){objects.push({m:model(x,y,z,sx,sy,sz,ry,rx),c:col})}
 function ellipsoid(x,y,z,sx,sy,sz,col){objects.push({m:model(x,y,z,sx,sy,sz),c:col,k:S})}
+
+function curvedRamp(width,radius,baseZ,segments=32){
+ const data=[];
+ for(let i=0;i<segments;i++){
+  const a=i/segments*Math.PI/2,b=(i+1)/segments*Math.PI/2;
+  const point=(x,t)=>[x,radius*(1-Math.cos(t)),baseZ-radius*Math.sin(t)];
+  const normal=t=>[0,Math.cos(t),Math.sin(t)];
+  const p00=point(-width/2,a),p10=point(width/2,a),p11=point(width/2,b),p01=point(-width/2,b);
+  const n0=normal(a),n1=normal(b);
+  for(const [p,n] of [[p00,n0],[p10,n0],[p11,n1],[p00,n0],[p11,n1],[p01,n1]])data.push(...p,...n);
+ }
+ return mesh(data);
+}
+// Transición curva de quarter-pipe: malla suave en lugar de una caja inclinada.
+const quarter=curvedRamp(10,4,38,36);
+objects.push({m:model(0,0,0,1,1,1),c:[.43,.49,.48],k:quarter});
+box(-5.18,1.9,36, .28,3.8,4.2,colors.concrete);
+box(5.18,1.9,36, .28,3.8,4.2,colors.concrete);
+box(0,4.02,34,10.15,.12,.16,colors.metal);
+for(let x of [-4.6,-3.1,-1.6,0,1.6,3.1,4.6])box(x,.035,38.2,.035,.025,.5,colors.white);
 box(0,-.25,0,130,.5,130,colors.ground);box(0,-.03,0,12,.08,120,colors.road);
 for(let i=-5;i<=5;i++){box(-6,.015,i*10,.12,.02,3,[.75,.78,.67]);box(6,.015,i*10,.12,.02,3,[.75,.78,.67])}
 for(let i=0;i<18;i++){let x=(i%6-3)*13-10,z=Math.floor(i/6)*-24-24,h=8+(i*7%13);box(x,h/2,z,8,h,9,i%3===0?colors.glass:i%3===1?colors.brick:colors.blue,(i%2)*.08);box(x,h+.12,z,8.2,.25,9,[.11,.16,.18])}
